@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="nav-btn" id="prev-month" aria-label="Previous month">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <h1 class="month" id="month-label">This month</h1>
+      <button type="button" class="nav-btn" id="next-month" aria-label="Next month">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </header>
+
+    <section class="hero" aria-live="polite">
+      <p class="hero__label" id="hero-label">Spent this month</p>
+      <p class="hero__total" id="month-total">₹0</p>
+      <p class="hero__sub" id="hero-sub"></p>
+    </section>
+
+    <div class="tools">
+      <label class="sr-only" for="search">Search notes</label>
+      <input type="search" class="search" id="search" placeholder="Search notes" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    </div>
+
+    <main id="expense-list" class="list"></main>
+    <p class="empty" id="empty-state" hidden></p>
+  </div>
+
+  <button type="button" class="fab" id="add-btn" aria-label="Add expense">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+
+  <form class="sheet" id="expense-form" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="sheet-title">Add expense</h2>
+      <button type="button" class="close-btn" id="close-btn" aria-label="Close">×</button>
+    </div>
+
+    <div class="field">
+      <label for="amount">Amount</label>
+      <input type="number" id="amount" class="input input--big" inputmode="decimal" step="0.01" min="0.01" placeholder="0">
+    </div>
+
+    <fieldset class="field fieldset">
+      <legend>Category</legend>
+      <div class="cat-picker" id="category-picker"></div>
+    </fieldset>
+
+    <div class="field">
+      <label for="note">Note (optional)</label>
+      <input type="text" id="note" class="input" maxlength="80" placeholder="e.g. Lunch with team" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="date">Date</label>
+      <input type="date" id="date" class="input">
+    </div>
+
+    <p class="form-error" id="form-error" role="alert" hidden></p>
+
+    <div class="sheet__actions">
+      <button type="submit" class="btn" id="save-btn">Save expense</button>
+      <button type="button" class="btn-text" id="delete-btn" hidden>Delete expense</button>
+    </div>
+  </form>
+
+  <div class="toast" id="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <button type="button" class="toast__undo" id="toast-undo" hidden>Undo</button>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
