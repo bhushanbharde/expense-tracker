@@ -10,8 +10,8 @@
 //  - If the same expense is changed on two devices, the newest edit wins. Before a change is
 //    written, the cloud copy is checked, so an older edit can never overwrite a newer one.
 
-const SDK_VERSION = '13.3.0';
-const SDK_BASE = 'https://www.gstatic.com/firebasejs/' + SDK_VERSION + '/';
+// Firebase is loaded from Google's CDN. If the first version cannot be loaded, the next one is tried.
+const SDK_VERSIONS = ['13.3.0', '12.17.1'];
 const STATE_KEY = 'expense-tracker:sync';
 const PUSH_DELAY_MS = 800;
 const RETRY_MS = 30000;
@@ -482,7 +482,7 @@ async function boot() {
 
     let text = '';
     if (info.phase === 'loading') text = 'Loading cloud sync…';
-    else if (info.phase === 'unavailable') text = 'Cloud sync could not load. Check your connection. Your expenses are still safe on this device.';
+    else if (info.phase === 'unavailable') text = (info.message || 'Cloud sync could not load. Check your connection.') + ' Your expenses are still safe on this device.';
     else if (info.phase === 'signed-out') text = info.message;
     else if (info.phase === 'connecting') text = 'Connecting…';
     else if (info.phase === 'syncing') text = 'Syncing…';
@@ -496,17 +496,41 @@ async function boot() {
   show({ phase: 'loading' });
   ui.signIn.disabled = true;
 
+  // 1) your Firebase settings file
+  let config;
+  try {
+    config = (await import('./firebase-config.js')).firebaseConfig;
+  } catch (err) {
+    console.error('Cloud sync: could not load js/firebase-config.js', err);
+    show({ phase: 'unavailable', message: 'The file js/firebase-config.js could not be loaded. Check that it is uploaded inside the js folder, next to app.js.' });
+    return;
+  }
+
+  // 2) the Firebase scripts from Google
+  let mods = null;
+  for (let i = 0; i < SDK_VERSIONS.length && !mods; i += 1) {
+    const base = 'https://www.gstatic.com/firebasejs/' + SDK_VERSIONS[i] + '/';
+    try {
+      mods = await Promise.all([
+        import(base + 'firebase-app.js'),
+        import(base + 'firebase-auth.js'),
+        import(base + 'firebase-firestore.js')
+      ]);
+    } catch (err) {
+      console.error('Cloud sync: could not load Firebase ' + SDK_VERSIONS[i] + ' from Google', err);
+    }
+  }
+  if (!mods) {
+    show({ phase: 'unavailable', message: 'Firebase could not be loaded from Google. Check your connection and turn off any ad or content blocker for this site.' });
+    return;
+  }
+
+  // 3) start Firebase with your settings
   let sdk;
   try {
-    const loaded = await Promise.all([
-      import('./firebase-config.js'),
-      import(SDK_BASE + 'firebase-app.js'),
-      import(SDK_BASE + 'firebase-auth.js'),
-      import(SDK_BASE + 'firebase-firestore.js')
-    ]);
-    const fbApp = loaded[1].initializeApp(loaded[0].firebaseConfig);
-    const auth = loaded[2];
-    const fs = loaded[3];
+    const fbApp = mods[0].initializeApp(config);
+    const auth = mods[1];
+    const fs = mods[2];
     sdk = {
       auth: auth.getAuth(fbApp),
       db: fs.getFirestore(fbApp),
@@ -524,7 +548,8 @@ async function boot() {
       Timestamp: fs.Timestamp
     };
   } catch (err) {
-    show({ phase: 'unavailable' });
+    console.error('Cloud sync: Firebase could not start', err);
+    show({ phase: 'unavailable', message: 'Firebase could not start (' + (err && err.code ? err.code : 'check the values in js/firebase-config.js') + ').' });
     return;
   }
 
