@@ -687,3 +687,8 @@ button, input { font: inherit; }
 .swatch input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 3px; }
 
 .btn-text--plain { color: var(--muted); }
+
+/* ---------- Phase 7: cloud sync ---------- */
+.data__btn--primary { background: var(--brand); color: var(--on-brand); }
+.data__btn:disabled { opacity: 0.6; cursor: default; }
+.data__status--error { color: var(--danger); }

@@ -85,6 +85,8 @@
   let customCategories = loadCustomCategories();
   let themePref = loadTheme(); // 'system', 'light' or 'dark'
   let editingCategory = null; // name of the custom category being edited, or null when adding
+  let changeListener = null; // set by sync.js, called after every save
+  let muteNotify = false;
   const today = new Date();
   const view = { year: today.getFullYear(), month: today.getMonth(), category: 'All', query: '' };
   let editingId = null;
@@ -163,6 +165,7 @@
     } catch (err) {
       showToast('Could not save. Browser storage may be full or blocked.', false);
     }
+    notifyChange();
   }
 
   function loadBudget() {
@@ -181,6 +184,7 @@
     } catch (err) {
       showToast('Could not save the budget. Browser storage may be blocked.', false);
     }
+    notifyChange();
   }
 
   // Average spend per day for the month being viewed (null for future months)
@@ -193,6 +197,11 @@
       ? now.getDate()
       : new Date(view.year, view.month + 1, 0).getDate();
     return total / days;
+  }
+
+  // Tell sync.js that something was saved
+  function notifyChange() {
+    if (!muteNotify && typeof changeListener === 'function') changeListener();
   }
 
   // ---------- Categories and theme ----------
@@ -254,6 +263,7 @@
     } catch (err) {
       showToast('Could not save categories. Browser storage may be blocked.', false);
     }
+    notifyChange();
   }
 
   function loadTheme() {
@@ -1144,6 +1154,29 @@
     render();
   });
   document.addEventListener('keydown', handleKeydown);
+
+  // ---------- Hooks for cloud sync (js/sync.js) ----------
+  function copyOf(item) { return Object.assign({}, item); }
+
+  window.ExpenseTracker = {
+    getData: function () {
+      return { expenses: expenses.map(copyOf), budget: budget, categories: customCategories.map(copyOf) };
+    },
+    // Replace everything with data that came from the cloud. This does not trigger a new sync.
+    applyData: function (data) {
+      expenses = data.expenses.map(copyOf);
+      budget = data.budget > 0 ? data.budget : 0;
+      customCategories = cleanCustomList(data.categories, []);
+      muteNotify = true;
+      saveExpenses();
+      saveBudget();
+      saveCustomCategories();
+      muteNotify = false;
+      refreshCategoryUI();
+    },
+    onChange: function (fn) { changeListener = fn; },
+    sanitizeCategories: function (list) { return cleanCustomList(list, []); }
+  };
 
   // ---------- Init ----------
   applyTheme();
