@@ -3,7 +3,21 @@
 
   // ---------- Settings ----------
   const STORAGE_KEY = 'expense-tracker:v1'; // same key as Phase 1, so old data still shows
-  const CATEGORIES = ['Food', 'Transport', 'Bills', 'Shopping', 'Health', 'Other'];
+  const BUDGET_KEY = 'expense-tracker:budget';
+  const LAST_BACKUP_KEY = 'expense-tracker:last-backup';
+  const CATEGORIES_KEY = 'expense-tracker:categories';
+  const THEME_KEY = 'expense-tracker:theme';
+  const BUILT_IN = [
+    { name: 'Food', color: 'amber' },
+    { name: 'Transport', color: 'blue' },
+    { name: 'Bills', color: 'violet' },
+    { name: 'Shopping', color: 'pink' },
+    { name: 'Health', color: 'green' }
+  ];
+  const OTHER = { name: 'Other', color: 'gray' }; // always last, cannot be removed
+  const COLORS = ['amber', 'blue', 'violet', 'pink', 'green', 'teal', 'orange', 'red', 'indigo', 'gray'];
+  const MAX_CUSTOM = 20;
+  const MAX_NAME = 20;
   const CURRENCY = { locale: 'en-IN', code: 'INR' };
   const UNDO_MS = 5000;
 
@@ -31,14 +45,51 @@
   const toastEl = $('toast');
   const toastText = $('toast-text');
   const toastUndo = $('toast-undo');
+  const budgetBox = $('budget');
+  const budgetTrack = $('budget-track');
+  const budgetFill = $('budget-fill');
+  const budgetText = $('budget-text');
+  const budgetBtn = $('budget-btn');
+  const breakdownEl = $('breakdown');
+  const breakdownList = $('breakdown-list');
+  const budgetSheet = $('budget-form');
+  const budgetAmount = $('budget-amount');
+  const budgetError = $('budget-error');
+  const backupBtn = $('backup-btn');
+  const restoreBtn = $('restore-btn');
+  const csvBtn = $('csv-btn');
+  const restoreFile = $('restore-file');
+  const backupStatus = $('backup-status');
+  const restoreSheet = $('restore-form');
+  const restoreSummary = $('restore-summary');
+  const mergeBtn = $('restore-merge');
+  const replaceBtn = $('restore-replace');
+  const themeRadios = document.querySelectorAll('input[name="theme"]');
+  const categoriesBtn = $('categories-btn');
+  const categoriesSheet = $('categories-form');
+  const categoriesTitle = $('categories-title');
+  const catListPane = $('cat-list-pane');
+  const catEditPane = $('cat-edit-pane');
+  const catList = $('cat-list');
+  const catNameInput = $('category-name');
+  const swatchPicker = $('swatch-picker');
+  const catError = $('category-error');
+  const catSaveBtn = $('category-save');
+  const catDeleteBtn = $('category-delete');
 
   // ---------- State ----------
   let expenses = loadExpenses();
+  let budget = loadBudget(); // 0 means no budget set
+  let activeSheet = null;
+  let pendingRestore = null;
+  let customCategories = loadCustomCategories();
+  let themePref = loadTheme(); // 'system', 'light' or 'dark'
+  let editingCategory = null; // name of the custom category being edited, or null when adding
   const today = new Date();
   const view = { year: today.getFullYear(), month: today.getMonth(), category: 'All', query: '' };
   let editingId = null;
   let lastFocus = null;
-  let undoItem = null;
+  let undoFn = null; // what the Undo button does right now
   let toastTimer = null;
 
   // ---------- Small helpers ----------
@@ -84,7 +135,8 @@
   }
 
   function sum(items) {
-    return items.reduce(function (total, e) { return total + e.amount; }, 0);
+    const total = items.reduce(function (t, e) { return t + e.amount; }, 0);
+    return Math.round(total * 100) / 100;
   }
 
   // ---------- Storage ----------
@@ -113,6 +165,130 @@
     }
   }
 
+  function loadBudget() {
+    try {
+      const value = parseFloat(localStorage.getItem(BUDGET_KEY));
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch (err) {
+      return 0;
+    }
+  }
+
+  function saveBudget() {
+    try {
+      if (budget > 0) localStorage.setItem(BUDGET_KEY, String(budget));
+      else localStorage.removeItem(BUDGET_KEY);
+    } catch (err) {
+      showToast('Could not save the budget. Browser storage may be blocked.', false);
+    }
+  }
+
+  // Average spend per day for the month being viewed (null for future months)
+  function dailyAverage(total) {
+    const now = new Date();
+    const thisMonth = now.getFullYear() * 12 + now.getMonth();
+    const viewMonth = view.year * 12 + view.month;
+    if (viewMonth > thisMonth) return null;
+    const days = viewMonth === thisMonth
+      ? now.getDate()
+      : new Date(view.year, view.month + 1, 0).getDate();
+    return total / days;
+  }
+
+  // ---------- Categories and theme ----------
+  function allCategories() {
+    return BUILT_IN.concat(customCategories, [OTHER]);
+  }
+
+  function categoryNames() {
+    return allCategories().map(function (c) { return c.name; });
+  }
+
+  function colorFor(name) {
+    const found = allCategories().find(function (c) { return c.name === name; });
+    return found ? found.color : 'gray';
+  }
+
+  function cleanCategoryName(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+  }
+
+  // "ignore" is the category's own name while editing, so it does not clash with itself
+  function nameTaken(name, ignore) {
+    const lower = name.toLowerCase();
+    if (lower === 'all') return true;
+    return allCategories().some(function (c) {
+      return c.name.toLowerCase() === lower && c.name !== ignore;
+    });
+  }
+
+  // Keep only valid custom categories (from storage or from a backup file)
+  function cleanCustomList(list, existing) {
+    const result = [];
+    const known = existing || [];
+    const used = new Set(BUILT_IN.concat([OTHER], known).map(function (c) { return c.name.toLowerCase(); }));
+    used.add('all');
+    (Array.isArray(list) ? list : []).forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      if (known.length + result.length >= MAX_CUSTOM) return;
+      const name = cleanCategoryName(raw.name);
+      if (!name || used.has(name.toLowerCase())) return;
+      used.add(name.toLowerCase());
+      result.push({ name: name, color: COLORS.indexOf(raw.color) !== -1 ? raw.color : 'gray' });
+    });
+    return result;
+  }
+
+  function loadCustomCategories() {
+    try {
+      return cleanCustomList(JSON.parse(localStorage.getItem(CATEGORIES_KEY) || '[]'), []);
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveCustomCategories() {
+    try {
+      if (customCategories.length) localStorage.setItem(CATEGORIES_KEY, JSON.stringify(customCategories));
+      else localStorage.removeItem(CATEGORIES_KEY);
+    } catch (err) {
+      showToast('Could not save categories. Browser storage may be blocked.', false);
+    }
+  }
+
+  function loadTheme() {
+    try {
+      const value = localStorage.getItem(THEME_KEY);
+      return value === 'light' || value === 'dark' ? value : 'system';
+    } catch (err) {
+      return 'system';
+    }
+  }
+
+  function applyTheme() {
+    const root = document.documentElement;
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (themePref === 'system') {
+      delete root.dataset.theme;
+      if (metas[0]) metas[0].setAttribute('content', '#f5f6fa');
+      if (metas[1]) metas[1].setAttribute('content', '#0e1116');
+    } else {
+      root.dataset.theme = themePref;
+      metas.forEach(function (m) {
+        m.setAttribute('content', themePref === 'dark' ? '#0e1116' : '#f5f6fa');
+      });
+    }
+  }
+
+  function changeTheme(value) {
+    themePref = value;
+    try {
+      if (value === 'system') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, value);
+    } catch (err) { /* ignore */ }
+    applyTheme();
+  }
+
   // ---------- Filtering ----------
   function getVisible() {
     const prefix = monthKey(view.year, view.month);
@@ -132,6 +308,7 @@
     });
     updateChips();
     renderList();
+    renderInsights();
   }
 
   function buildRow(item) {
@@ -141,7 +318,7 @@
     row.setAttribute('aria-label', 'Edit ' + item.category + ' expense, ' + formatMoney(item.amount));
 
     const icon = el('span', 'icon');
-    icon.dataset.cat = item.category.toLowerCase();
+    icon.dataset.color = colorFor(item.category);
     icon.appendChild(el('i', 'icon__dot'));
 
     const main = el('span', 'row__main');
@@ -179,7 +356,11 @@
     else heroLabel.textContent = 'Spent this month';
 
     heroTotal.textContent = formatMoney(sum(visible));
-    heroSub.textContent = visible.length + (visible.length === 1 ? ' expense' : ' expenses');
+    const countText = visible.length + (visible.length === 1 ? ' expense' : ' expenses');
+    const perDay = dailyAverage(sum(visible));
+    heroSub.textContent = perDay === null
+      ? countText
+      : countText + ' · ' + formatMoney(Math.round(perDay)) + ' per day';
 
     if (expenses.length === 0) {
       emptyEl.textContent = 'No expenses yet. Tap + to add your first one.';
@@ -192,9 +373,74 @@
     }
   }
 
+  // ---------- Budget and category breakdown ----------
+  function renderInsights() {
+    const prefix = monthKey(view.year, view.month);
+    const monthItems = expenses.filter(function (e) { return e.date.startsWith(prefix); });
+    const monthTotal = sum(monthItems);
+    const noFilters = view.category === 'All' && !view.query;
+
+    // Budget progress: only when you are looking at the whole month
+    budgetBtn.textContent = budget ? 'Edit budget' : 'Set monthly budget';
+    if (budget && noFilters) {
+      const left = Math.round((budget - monthTotal) * 100) / 100;
+      const pct = Math.min(100, Math.round((monthTotal / budget) * 100));
+      budgetFill.style.width = pct + '%';
+      budgetFill.dataset.state = monthTotal > budget ? 'over' : (monthTotal >= budget * 0.8 ? 'warn' : 'ok');
+      budgetTrack.setAttribute('aria-valuenow', String(pct));
+      budgetText.textContent = left >= 0
+        ? formatMoney(left) + ' left of ' + formatMoney(budget) + ' budget'
+        : formatMoney(-left) + ' over your ' + formatMoney(budget) + ' budget';
+      budgetBox.hidden = false;
+    } else {
+      budgetBox.hidden = true;
+    }
+
+    // Category breakdown: shows the month's split, tap a bar to filter
+    breakdownList.textContent = '';
+    if (monthItems.length === 0 || view.query) {
+      breakdownEl.hidden = true;
+      return;
+    }
+
+    const totals = new Map();
+    monthItems.forEach(function (e) {
+      totals.set(e.category, (totals.get(e.category) || 0) + e.amount);
+    });
+
+    Array.from(totals.entries())
+      .sort(function (a, b) { return b[1] - a[1]; })
+      .forEach(function (entry) {
+        const name = entry[0];
+        const amount = Math.round(entry[1] * 100) / 100;
+        const share = (amount / monthTotal) * 100;
+
+        const row = el('button', 'bar-row');
+        row.type = 'button';
+        row.dataset.category = name;
+        row.setAttribute('aria-pressed', String(view.category === name));
+        row.setAttribute('aria-label', name + ': ' + formatMoney(amount) + ', ' + Math.round(share) + ' percent. Tap to filter.');
+
+        const top = el('span', 'bar-row__top');
+        top.append(el('span', 'bar-row__name', name), el('span', 'bar-row__amount', formatMoney(amount) + ' · ' + Math.round(share) + '%'));
+
+        const track = el('span', 'bar-row__track');
+        const fill = el('span', 'bar-row__fill');
+        fill.dataset.color = colorFor(name);
+        fill.style.width = share + '%';
+        track.append(fill);
+
+        row.append(top, track);
+        breakdownList.append(row);
+      });
+
+    breakdownEl.hidden = false;
+  }
+
   // ---------- Category chips (filter bar) ----------
   function buildChips() {
-    ['All'].concat(CATEGORIES).forEach(function (name) {
+    chipsEl.textContent = '';
+    ['All'].concat(categoryNames()).forEach(function (name) {
       const chip = el('button', 'chip', name);
       chip.type = 'button';
       chip.dataset.category = name;
@@ -212,7 +458,9 @@
 
   // ---------- Category picker (inside the sheet) ----------
   function buildPicker() {
-    CATEGORIES.forEach(function (name, i) {
+    const keep = getCategory();
+    pickerEl.textContent = '';
+    categoryNames().forEach(function (name, i) {
       const label = el('label', 'cat-option');
       const input = document.createElement('input');
       input.type = 'radio';
@@ -222,11 +470,12 @@
       label.append(input, el('span', '', name));
       pickerEl.append(label);
     });
+    setCategory(keep);
   }
 
   function getCategory() {
     const checked = pickerEl.querySelector('input:checked');
-    return checked ? checked.value : CATEGORIES[0];
+    return checked ? checked.value : categoryNames()[0];
   }
 
   function setCategory(name) {
@@ -246,26 +495,33 @@
     if (id && !item) return;
 
     editingId = item ? item.id : null;
-    lastFocus = document.activeElement;
 
     sheetTitle.textContent = item ? 'Edit expense' : 'Add expense';
     saveBtn.textContent = item ? 'Save changes' : 'Save expense';
     deleteBtn.hidden = !item;
 
     amountInput.value = item ? String(item.amount) : '';
-    setCategory(item ? item.category : (view.category !== 'All' ? view.category : CATEGORIES[0]));
+    setCategory(item ? item.category : (view.category !== 'All' ? view.category : categoryNames()[0]));
     noteInput.value = item ? item.note : '';
     dateInput.value = item ? item.date : toISO(new Date());
     showError('');
 
+    openDialog(sheet, amountInput);
+  }
+
+  function openDialog(form, focusEl) {
+    lastFocus = document.activeElement;
+    activeSheet = form;
     backdrop.hidden = false;
-    sheet.hidden = false;
+    form.hidden = false;
     document.body.classList.add('sheet-open');
-    amountInput.focus();
+    focusEl.focus();
   }
 
   function closeSheet() {
-    sheet.hidden = true;
+    if (!activeSheet) return;
+    activeSheet.hidden = true;
+    activeSheet = null;
     backdrop.hidden = true;
     document.body.classList.remove('sheet-open');
     editingId = null;
@@ -323,14 +579,55 @@
     saveExpenses();
     closeSheet();
     render();
-    undoItem = item;
+    undoFn = function () {
+      expenses.push(item);
+      const restored = parseISO(item.date);
+      view.year = restored.getFullYear();
+      view.month = restored.getMonth();
+      saveExpenses();
+      render();
+    };
     showToast('Expense deleted', true);
+  }
+
+  // ---------- Budget sheet ----------
+  function showBudgetError(message) {
+    budgetError.textContent = message;
+    budgetError.hidden = !message;
+  }
+
+  function openBudget() {
+    budgetAmount.value = budget ? String(budget) : '';
+    showBudgetError('');
+    openDialog(budgetSheet, budgetAmount);
+  }
+
+  function submitBudget(event) {
+    event.preventDefault();
+    const raw = budgetAmount.value.trim();
+
+    if (raw === '') {
+      budget = 0;
+    } else {
+      const value = parseFloat(raw);
+      if (!Number.isFinite(value) || value <= 0) {
+        showBudgetError('Enter an amount greater than 0, or leave it empty to remove the budget.');
+        budgetAmount.focus();
+        return;
+      }
+      budget = Math.round(value * 100) / 100;
+    }
+
+    saveBudget();
+    closeSheet();
+    render();
+    showToast(budget ? 'Budget saved' : 'Budget removed', false);
   }
 
   // ---------- Toast + undo ----------
   function showToast(message, withUndo) {
     clearTimeout(toastTimer);
-    if (!withUndo) undoItem = null;
+    if (!withUndo) undoFn = null;
     toastText.textContent = message;
     toastUndo.hidden = !withUndo;
     toastEl.hidden = false;
@@ -340,31 +637,429 @@
   function hideToast() {
     clearTimeout(toastTimer);
     toastEl.hidden = true;
-    undoItem = null;
+    undoFn = null;
   }
 
-  function undoDelete() {
-    if (!undoItem) return;
-    expenses.push(undoItem);
-    const restored = parseISO(undoItem.date);
-    view.year = restored.getFullYear();
-    view.month = restored.getMonth();
-    saveExpenses();
+  function undoLast() {
+    const action = undoFn;
     hideToast();
+    if (action) action();
+  }
+
+  // ---------- Category manager ----------
+  // Rebuild everything that shows the category list
+  function refreshCategoryUI() {
+    if (view.category !== 'All' && categoryNames().indexOf(view.category) === -1) view.category = 'All';
+    buildChips();
+    buildPicker();
+    renderCategoryList();
     render();
+  }
+
+  function renderCategoryList() {
+    catList.textContent = '';
+    allCategories().forEach(function (cat) {
+      const custom = customCategories.indexOf(cat) !== -1;
+      const row = el(custom ? 'button' : 'div', custom ? 'row' : 'row row--static');
+      if (custom) {
+        row.type = 'button';
+        row.dataset.name = cat.name;
+        row.setAttribute('aria-label', 'Edit category ' + cat.name);
+      }
+
+      const icon = el('span', 'icon');
+      icon.dataset.color = cat.color;
+      icon.appendChild(el('i', 'icon__dot'));
+
+      const main = el('span', 'row__main');
+      main.append(el('span', 'row__title', cat.name));
+
+      row.append(icon, main, el('span', 'row__tag', custom ? 'Edit' : 'Built-in'));
+      catList.append(row);
+    });
+  }
+
+  function buildSwatches() {
+    COLORS.forEach(function (color) {
+      const label = el('label', 'swatch');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'swatch';
+      input.value = color;
+      input.setAttribute('aria-label', color);
+      const dot = el('span');
+      dot.dataset.color = color;
+      label.append(input, dot);
+      swatchPicker.append(label);
+    });
+  }
+
+  function getSwatch() {
+    const checked = swatchPicker.querySelector('input:checked');
+    return checked ? checked.value : 'teal';
+  }
+
+  function setSwatch(color) {
+    const inputs = Array.from(swatchPicker.querySelectorAll('input'));
+    const match = inputs.find(function (i) { return i.value === color; }) || inputs[0];
+    match.checked = true;
+  }
+
+  function showCatError(message) {
+    catError.textContent = message;
+    catError.hidden = !message;
+  }
+
+  function showCatPane(mode) {
+    catListPane.hidden = mode !== 'list';
+    catEditPane.hidden = mode !== 'edit';
+    categoriesTitle.textContent = mode === 'list' ? 'Categories' : (editingCategory ? 'Edit category' : 'New category');
+  }
+
+  function openCategories() {
+    editingCategory = null;
+    renderCategoryList();
+    showCatPane('list');
+    openDialog(categoriesSheet, $('category-add'));
+  }
+
+  function backToCategoryList() {
+    editingCategory = null;
+    renderCategoryList();
+    showCatPane('list');
+    $('category-add').focus();
+  }
+
+  // name = the custom category to edit, or null to add a new one
+  function startEditCategory(name) {
+    const cat = name ? customCategories.find(function (c) { return c.name === name; }) : null;
+    if (name && !cat) return;
+    editingCategory = cat ? cat.name : null;
+    catNameInput.value = cat ? cat.name : '';
+    setSwatch(cat ? cat.color : 'teal');
+    catSaveBtn.textContent = cat ? 'Save changes' : 'Add category';
+    catDeleteBtn.hidden = !cat;
+    showCatError('');
+    showCatPane('edit');
+    catNameInput.focus();
+  }
+
+  function submitCategory(event) {
+    event.preventDefault();
+    const name = cleanCategoryName(catNameInput.value);
+    const color = getSwatch();
+
+    if (!name) {
+      showCatError('Enter a name for the category.');
+      catNameInput.focus();
+      return;
+    }
+    if (name.toLowerCase() === 'all') {
+      showCatError('"All" is reserved for the filter. Please choose another name.');
+      catNameInput.focus();
+      return;
+    }
+    if (nameTaken(name, editingCategory)) {
+      showCatError('You already have a category with that name.');
+      catNameInput.focus();
+      return;
+    }
+    if (!editingCategory && customCategories.length >= MAX_CUSTOM) {
+      showCatError('You can add up to ' + MAX_CUSTOM + ' custom categories.');
+      return;
+    }
+
+    if (editingCategory) {
+      const cat = customCategories.find(function (c) { return c.name === editingCategory; });
+      if (cat) {
+        const oldName = cat.name;
+        cat.name = name;
+        cat.color = color;
+        if (oldName !== name) {
+          expenses.forEach(function (e) { if (e.category === oldName) e.category = name; });
+          if (view.category === oldName) view.category = name;
+          saveExpenses();
+        }
+      }
+    } else {
+      customCategories.push({ name: name, color: color });
+    }
+
+    saveCustomCategories();
+    refreshCategoryUI();
+    backToCategoryList();
+  }
+
+  function deleteCategory() {
+    if (!editingCategory) return;
+    const name = editingCategory;
+    const before = {
+      expenses: expenses.map(function (e) { return Object.assign({}, e); }),
+      customs: customCategories.slice()
+    };
+
+    customCategories = customCategories.filter(function (c) { return c.name !== name; });
+    let moved = 0;
+    expenses.forEach(function (e) {
+      if (e.category === name) { e.category = 'Other'; moved += 1; }
+    });
+
+    saveExpenses();
+    saveCustomCategories();
+    refreshCategoryUI();
+    backToCategoryList();
+
+    undoFn = function () {
+      expenses = before.expenses;
+      customCategories = before.customs;
+      saveExpenses();
+      saveCustomCategories();
+      refreshCategoryUI();
+    };
+    showToast(moved ? 'Category deleted. ' + plural(moved, 'expense') + ' moved to Other.' : 'Category deleted', true);
+  }
+
+  // ---------- Backup and restore ----------
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  function downloadFile(filename, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function renderBackupStatus() {
+    let stamp = 0;
+    try { stamp = Number(localStorage.getItem(LAST_BACKUP_KEY)) || 0; } catch (err) { stamp = 0; }
+    backupStatus.textContent = stamp
+      ? 'Last backup: ' + new Date(stamp).toLocaleDateString(CURRENCY.locale, { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'No backup downloaded yet.';
+  }
+
+  function downloadBackup() {
+    if (expenses.length === 0 && !budget && customCategories.length === 0) {
+      showToast('Nothing to back up yet.', false);
+      return;
+    }
+    const data = {
+      app: 'expense-tracker',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      budget: budget,
+      categories: customCategories,
+      expenses: expenses
+    };
+    downloadFile('expense-tracker-backup-' + toISO(new Date()) + '.json', JSON.stringify(data, null, 2), 'application/json');
+    try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (err) { /* ignore */ }
+    renderBackupStatus();
+    showToast('Backup downloaded', false);
+  }
+
+  // Quote text for CSV. A leading = + - @ could run as a formula in Excel, so it gets a ' in front.
+  function csvText(value) {
+    let text = String(value);
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function exportCsv() {
+    if (expenses.length === 0) {
+      showToast('No expenses to export yet.', false);
+      return;
+    }
+    const sorted = expenses.slice().sort(function (a, b) {
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id);
+    });
+    const lines = ['Date,Category,Amount,Note'].concat(sorted.map(function (e) {
+      return [csvText(e.date), csvText(e.category), e.amount.toFixed(2), csvText(e.note)].join(',');
+    }));
+    // The BOM makes Excel read the file as UTF-8
+    downloadFile('expense-tracker-' + toISO(new Date()) + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    showToast('CSV downloaded', false);
+  }
+
+  // Check one expense from a file. Returns a clean copy, or null if it is not usable.
+  function cleanExpense(raw, allowed) {
+    if (!raw || typeof raw !== 'object') return null;
+    const amount = Number(raw.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    const date = typeof raw.date === 'string' ? raw.date : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || toISO(parseISO(date)) !== date) return null;
+    const name = typeof raw.category === 'string' ? raw.category.trim() : '';
+    const id = Number(raw.id);
+    return {
+      id: Number.isFinite(id) ? id : 0,
+      amount: round2(amount),
+      category: allowed.has(name) ? name : 'Other',
+      note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 80) : '',
+      date: date
+    };
+  }
+
+  function parseBackup(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (err) { return null; }
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.expenses) ? data.expenses : null);
+    if (!list) return null;
+
+    const fileCategories = data && !Array.isArray(data) ? cleanCustomList(data.categories, []) : [];
+    const allowed = new Set(categoryNames().concat(fileCategories.map(function (c) { return c.name; })));
+    const cleaned = [];
+    let skipped = 0;
+    list.forEach(function (raw) {
+      const item = cleanExpense(raw, allowed);
+      if (item) cleaned.push(item); else skipped += 1;
+    });
+
+    const fileBudget = data && !Array.isArray(data) ? Number(data.budget) : 0;
+    return {
+      expenses: cleaned,
+      categories: fileCategories,
+      skipped: skipped,
+      budget: Number.isFinite(fileBudget) && fileBudget > 0 ? round2(fileBudget) : 0
+    };
+  }
+
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  function handleRestoreFile() {
+    const file = restoreFile.files && restoreFile.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      restoreFile.value = '';
+      showToast('That file is too large to be a backup.', false);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function () {
+      const parsed = parseBackup(String(reader.result));
+      if (!parsed || (parsed.expenses.length === 0 && !parsed.budget && parsed.categories.length === 0)) {
+        showToast('That file is not a valid backup.', false);
+        return;
+      }
+      pendingRestore = parsed;
+
+      const parts = [plural(parsed.expenses.length, 'expense')];
+      if (parsed.budget) parts.push('a monthly budget of ' + formatMoney(parsed.budget));
+      if (parsed.categories.length) {
+        parts.push(parsed.categories.length === 1 ? '1 custom category' : parsed.categories.length + ' custom categories');
+      }
+      let summary = 'Found ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
+      summary += '.';
+      if (parsed.skipped) summary += ' ' + plural(parsed.skipped, 'unusable entry').replace('entrys', 'entries') + ' will be skipped.';
+      restoreSummary.textContent = summary;
+
+      openDialog(restoreSheet, mergeBtn);
+    };
+    reader.onerror = function () { showToast('Could not read that file.', false); };
+    reader.onloadend = function () { restoreFile.value = ''; };
+    reader.readAsText(file);
+  }
+
+  function sameExpense(a, b) {
+    return a.amount === b.amount && a.category === b.category && a.note === b.note && a.date === b.date;
+  }
+
+  function signature(e) {
+    return [e.date, e.amount, e.category, e.note].join('|');
+  }
+
+  function applyRestore(mode) {
+    if (!pendingRestore) return;
+    const incoming = pendingRestore.expenses;
+    const before = {
+      expenses: expenses.map(function (e) { return Object.assign({}, e); }),
+      budget: budget,
+      customs: customCategories.slice()
+    };
+
+    if (mode === 'replace') {
+      expenses = [];
+      budget = pendingRestore.budget;
+      customCategories = pendingRestore.categories.slice();
+    } else {
+      if (!budget && pendingRestore.budget) budget = pendingRestore.budget;
+      customCategories = customCategories.concat(cleanCustomList(pendingRestore.categories, customCategories));
+    }
+
+    const byId = new Map();
+    expenses.forEach(function (e) { byId.set(e.id, e); });
+    const known = new Set(expenses.map(signature)); // what was already here before this restore
+
+    let added = 0;
+    let newest = '';
+    incoming.forEach(function (item) {
+      const existing = byId.get(item.id);
+      if (existing && sameExpense(existing, item)) return; // already here
+      if ((!item.id || existing) && known.has(signature(item))) return; // same entry under another id
+      if (!item.id || existing) {
+        let id = Date.now();
+        while (byId.has(id)) id += 1;
+        item.id = id;
+      }
+      byId.set(item.id, item);
+      expenses.push(item);
+      added += 1;
+      if (item.date > newest) newest = item.date;
+    });
+
+    // Anything in a category that does not exist here falls back to Other
+    const names = new Set(categoryNames());
+    expenses.forEach(function (e) { if (!names.has(e.category)) e.category = 'Other'; });
+
+    saveExpenses();
+    saveBudget();
+    saveCustomCategories();
+
+    // Show the newest restored month with no filters, so the result is visible
+    if (newest) {
+      const d = parseISO(newest);
+      view.year = d.getFullYear();
+      view.month = d.getMonth();
+    }
+    view.category = 'All';
+    view.query = '';
+    searchInput.value = '';
+
+    pendingRestore = null;
+    closeSheet();
+    refreshCategoryUI();
+
+    undoFn = function () {
+      expenses = before.expenses;
+      budget = before.budget;
+      customCategories = before.customs;
+      saveExpenses();
+      saveBudget();
+      saveCustomCategories();
+      refreshCategoryUI();
+    };
+    showToast(
+      mode === 'replace'
+        ? 'Restored ' + plural(added, 'expense')
+        : 'Added ' + added + ' of ' + plural(incoming.length, 'expense'),
+      true
+    );
   }
 
   // ---------- Keyboard: Esc closes, Tab stays inside the sheet ----------
   function handleKeydown(event) {
-    if (sheet.hidden) return;
+    if (!activeSheet) return;
     if (event.key === 'Escape') {
       closeSheet();
       return;
     }
     if (event.key !== 'Tab') return;
 
-    const focusable = Array.from(sheet.querySelectorAll('input, button')).filter(function (n) {
-      if (n.disabled || n.hidden) return false;
+    const focusable = Array.from(activeSheet.querySelectorAll('input, button')).filter(function (n) {
+      if (n.disabled || n.closest('[hidden]')) return false;
       return n.type !== 'radio' || n.checked;
     });
     if (focusable.length === 0) return;
@@ -393,7 +1088,7 @@
 
   searchInput.addEventListener('input', function () {
     view.query = searchInput.value.trim().toLowerCase();
-    renderList();
+    render();
   });
 
   chipsEl.addEventListener('click', function (event) {
@@ -413,11 +1108,49 @@
   backdrop.addEventListener('click', closeSheet);
   sheet.addEventListener('submit', submitSheet);
   deleteBtn.addEventListener('click', deleteFromSheet);
-  toastUndo.addEventListener('click', undoDelete);
+  toastUndo.addEventListener('click', undoLast);
+  budgetBtn.addEventListener('click', openBudget);
+  $('budget-close').addEventListener('click', closeSheet);
+  budgetSheet.addEventListener('submit', submitBudget);
+
+  themeRadios.forEach(function (radio) {
+    radio.addEventListener('change', function () { if (radio.checked) changeTheme(radio.value); });
+  });
+
+  categoriesBtn.addEventListener('click', openCategories);
+  $('categories-close').addEventListener('click', closeSheet);
+  $('category-add').addEventListener('click', function () { startEditCategory(null); });
+  $('category-back').addEventListener('click', backToCategoryList);
+  categoriesSheet.addEventListener('submit', submitCategory);
+  catDeleteBtn.addEventListener('click', deleteCategory);
+  catList.addEventListener('click', function (event) {
+    const row = event.target.closest('.row');
+    if (row && row.dataset.name) startEditCategory(row.dataset.name);
+  });
+
+  backupBtn.addEventListener('click', downloadBackup);
+  csvBtn.addEventListener('click', exportCsv);
+  restoreBtn.addEventListener('click', function () { restoreFile.click(); });
+  restoreFile.addEventListener('change', handleRestoreFile);
+  $('restore-close').addEventListener('click', closeSheet);
+  restoreSheet.addEventListener('submit', function (event) { event.preventDefault(); });
+  mergeBtn.addEventListener('click', function () { applyRestore('merge'); });
+  replaceBtn.addEventListener('click', function () { applyRestore('replace'); });
+
+  breakdownList.addEventListener('click', function (event) {
+    const row = event.target.closest('.bar-row');
+    if (!row) return;
+    view.category = view.category === row.dataset.category ? 'All' : row.dataset.category;
+    render();
+  });
   document.addEventListener('keydown', handleKeydown);
 
   // ---------- Init ----------
+  applyTheme();
+  themeRadios.forEach(function (radio) { radio.checked = radio.value === themePref; });
+  buildSwatches();
   buildChips();
   buildPicker();
   render();
+  renderBackupStatus();
 })();

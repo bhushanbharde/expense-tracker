@@ -33,7 +33,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0e1116;
     --surface: #171b22;
     --ink: #e8eaf0;
@@ -62,7 +62,48 @@
     --shopping-bg: rgba(245, 143, 184, 0.16);  --shopping-fg: #f58fb8;
     --health-bg: rgba(95, 211, 166, 0.16);     --health-fg: #5fd3a6;
     --other-bg: rgba(184, 192, 204, 0.16);     --other-fg: #b8c0cc;
+
+    --teal-bg: rgba(45, 212, 191, 0.16);   --teal-fg: #2dd4bf;
+    --orange-bg: rgba(251, 146, 60, 0.16); --orange-fg: #fb923c;
+    --red-bg: rgba(248, 113, 113, 0.16);   --red-fg: #f87171;
+    --indigo-bg: rgba(165, 180, 252, 0.16); --indigo-fg: #a5b4fc;
   }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #171b22;
+  --ink: #e8eaf0;
+  --muted: #9aa3b2;
+  --line: #242a34;
+  --field-line: #2a303b;
+  --brand: #8ab4ff;
+  --on-brand: #0e1116;
+  --danger: #ff8a80;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --hero-bg: #1e2430;
+  --hero-ink: #e8eaf0;
+  --hero-muted: #9aa3b2;
+
+  --chip-on-bg: #8ab4ff;
+  --chip-on-ink: #0e1116;
+
+  --toast-bg: #e8eaf0;
+  --toast-ink: #12172b;
+  --toast-action: #3730a3;
+
+  --food-bg: rgba(245, 180, 86, 0.16);      --food-fg: #f5b456;
+  --transport-bg: rgba(110, 168, 254, 0.16); --transport-fg: #6ea8fe;
+  --bills-bg: rgba(183, 156, 255, 0.16);     --bills-fg: #b79cff;
+  --shopping-bg: rgba(245, 143, 184, 0.16);  --shopping-fg: #f58fb8;
+  --health-bg: rgba(95, 211, 166, 0.16);     --health-fg: #5fd3a6;
+  --other-bg: rgba(184, 192, 204, 0.16);     --other-fg: #b8c0cc;
+
+  --teal-bg: rgba(45, 212, 191, 0.16);   --teal-fg: #2dd4bf;
+  --orange-bg: rgba(251, 146, 60, 0.16); --orange-fg: #fb923c;
+  --red-bg: rgba(248, 113, 113, 0.16);   --red-fg: #f87171;
+  --indigo-bg: rgba(165, 180, 252, 0.16); --indigo-fg: #a5b4fc;
 }
 
 /* ---------- Base ---------- */
@@ -233,12 +274,16 @@ button, input { font: inherit; }
   background: var(--cat-fg, var(--muted));
 }
 
-[data-cat="food"]      { --cat-bg: var(--food-bg);      --cat-fg: var(--food-fg); }
-[data-cat="transport"] { --cat-bg: var(--transport-bg); --cat-fg: var(--transport-fg); }
-[data-cat="bills"]     { --cat-bg: var(--bills-bg);     --cat-fg: var(--bills-fg); }
-[data-cat="shopping"]  { --cat-bg: var(--shopping-bg);  --cat-fg: var(--shopping-fg); }
-[data-cat="health"]    { --cat-bg: var(--health-bg);    --cat-fg: var(--health-fg); }
-[data-cat="other"]     { --cat-bg: var(--other-bg);     --cat-fg: var(--other-fg); }
+[data-color="amber"]  { --cat-bg: var(--food-bg);      --cat-fg: var(--food-fg); }
+[data-color="blue"]   { --cat-bg: var(--transport-bg); --cat-fg: var(--transport-fg); }
+[data-color="violet"] { --cat-bg: var(--bills-bg);     --cat-fg: var(--bills-fg); }
+[data-color="pink"]   { --cat-bg: var(--shopping-bg);  --cat-fg: var(--shopping-fg); }
+[data-color="green"]  { --cat-bg: var(--health-bg);    --cat-fg: var(--health-fg); }
+[data-color="gray"]   { --cat-bg: var(--other-bg);     --cat-fg: var(--other-fg); }
+[data-color="teal"]   { --cat-bg: var(--teal-bg);      --cat-fg: var(--teal-fg); }
+[data-color="orange"] { --cat-bg: var(--orange-bg);    --cat-fg: var(--orange-fg); }
+[data-color="red"]    { --cat-bg: var(--red-bg);       --cat-fg: var(--red-fg); }
+[data-color="indigo"] { --cat-bg: var(--indigo-bg);    --cat-fg: var(--indigo-fg); }
 
 .row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row__title { font-weight: 600; }
@@ -445,3 +490,200 @@ button, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .sheet { animation: none; }
 }
+
+/* ---------- Phase 3: budget, category breakdown ---------- */
+:root {
+  --bar-track: rgba(255, 255, 255, 0.28);
+  --bar-fill: #ffffff;
+  --bar-warn: #f5b456;
+  --bar-over: #ff8a80;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bar-track: #2e3644;
+    --bar-fill: #8ab4ff;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bar-track: #2e3644;
+  --bar-fill: #8ab4ff;
+}
+
+.budget { margin-top: 16px; }
+
+.budget__track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bar-track);
+  overflow: hidden;
+}
+
+.budget__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bar-fill);
+  transition: width 0.3s ease;
+}
+
+.budget__fill[data-state="warn"] { background: var(--bar-warn); }
+.budget__fill[data-state="over"] { background: var(--bar-over); }
+
+.budget__text { margin: 8px 0 0; font-size: 0.85rem; color: var(--hero-muted); }
+
+.hero__link {
+  display: block;
+  min-height: 44px;
+  margin: 4px 0 -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hero-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hero__link:focus-visible { outline-color: var(--hero-ink); }
+
+.breakdown {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 16px 16px 8px;
+}
+
+.breakdown__title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; }
+
+.breakdown__list { display: flex; flex-direction: column; }
+
+.bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bar-row[aria-pressed="true"] { background: var(--bg); }
+
+.bar-row__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.bar-row__name { font-weight: 500; }
+
+.bar-row__amount {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bar-row__track { display: block; height: 8px; border-radius: 4px; background: var(--line); }
+
+.bar-row__fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cat-fg, var(--muted));
+}
+
+.help { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .budget__fill { transition: none; }
+}
+
+/* ---------- Phase 5: backup and restore ---------- */
+.data {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.data__title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; }
+.data__text { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.data__status { margin: 8px 0 0; font-size: 0.85rem; font-weight: 500; }
+
+.data__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+.data__btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.restore__summary { margin: 0; font-size: 1rem; font-weight: 500; }
+
+/* ---------- Phase 6: theme setting and custom categories ---------- */
+:root {
+  --teal-bg: #ccfbf1;   --teal-fg: #0f766e;
+  --orange-bg: #ffedd5; --orange-fg: #c2410c;
+  --red-bg: #fee2e2;    --red-fg: #b91c1c;
+  --indigo-bg: #e0e7ff; --indigo-fg: #4338ca;
+}
+
+/* A forced theme also tells the browser how to draw built-in controls (date picker, scrollbars) */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.settings__title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+
+.cat-pane { display: flex; flex-direction: column; gap: 16px; }
+
+.cat-list { display: flex; flex-direction: column; }
+.cat-list .row:first-child { border-top: 0; }
+
+.row--static { cursor: default; }
+.row__tag { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.swatch { position: relative; width: 44px; height: 44px; }
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--cat-fg);
+  box-shadow: 0 0 0 1px var(--field-line);
+}
+
+.swatch input:checked + span { box-shadow: 0 0 0 3px var(--ink); }
+.swatch input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 3px; }
+
+.btn-text--plain { color: var(--muted); }

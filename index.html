@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
   <title>Expense Tracker</title>
+  <script>try{var t=localStorage.getItem('expense-tracker:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -24,6 +25,19 @@
       <p class="hero__label" id="hero-label">Spent this month</p>
       <p class="hero__total" id="month-total">₹0</p>
       <p class="hero__sub" id="hero-sub"></p>
+
+      <div class="budget" id="budget" hidden>
+        <div class="budget__track" id="budget-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="budget__fill" id="budget-fill"></div>
+        </div>
+        <p class="budget__text" id="budget-text"></p>
+      </div>
+      <button type="button" class="hero__link" id="budget-btn">Set monthly budget</button>
+    </section>
+
+    <section class="breakdown" id="breakdown" aria-labelledby="breakdown-title" hidden>
+      <h2 class="breakdown__title" id="breakdown-title">By category</h2>
+      <div class="breakdown__list" id="breakdown-list"></div>
     </section>
 
     <div class="tools">
@@ -34,6 +48,31 @@
 
     <main id="expense-list" class="list"></main>
     <p class="empty" id="empty-state" hidden></p>
+
+    <section class="settings" aria-labelledby="settings-title">
+      <h2 class="settings__title" id="settings-title">Settings</h2>
+      <fieldset class="fieldset">
+        <legend>Theme</legend>
+        <div class="cat-picker">
+          <label class="cat-option"><input type="radio" name="theme" value="system" checked><span>System</span></label>
+          <label class="cat-option"><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label class="cat-option"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <button type="button" class="data__btn" id="categories-btn">Manage categories</button>
+    </section>
+
+    <section class="data" aria-labelledby="data-title">
+      <h2 class="data__title" id="data-title">Your data</h2>
+      <p class="data__text">Expenses are stored only in this browser. Download a backup to keep them safe or to move them to another device.</p>
+      <p class="data__status" id="backup-status"></p>
+      <div class="data__actions">
+        <button type="button" class="data__btn" id="backup-btn">Download backup</button>
+        <button type="button" class="data__btn" id="restore-btn">Restore from file</button>
+        <button type="button" class="data__btn" id="csv-btn">Export as CSV</button>
+      </div>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden>
+    </section>
   </div>
 
   <button type="button" class="fab" id="add-btn" aria-label="Add expense">
@@ -42,7 +81,7 @@
 
   <div class="backdrop" id="backdrop" hidden></div>
 
-  <form class="sheet" id="expense-form" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate hidden >
+  <form class="sheet" id="expense-form" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate hidden>
     <div class="sheet__handle" aria-hidden="true"></div>
     <div class="sheet__head">
       <h2 class="sheet__title" id="sheet-title">Add expense</h2>
@@ -74,6 +113,75 @@
     <div class="sheet__actions">
       <button type="submit" class="btn" id="save-btn">Save expense</button>
       <button type="button" class="btn-text" id="delete-btn" hidden>Delete expense</button>
+    </div>
+  </form>
+
+  <form class="sheet" id="budget-form" role="dialog" aria-modal="true" aria-labelledby="budget-title" novalidate hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="budget-title">Monthly budget</h2>
+      <button type="button" class="close-btn" id="budget-close" aria-label="Close">×</button>
+    </div>
+
+    <div class="field">
+      <label for="budget-amount">Budget per month</label>
+      <input type="number" id="budget-amount" class="input input--big" inputmode="decimal" step="0.01" min="0.01" placeholder="0">
+      <p class="help">Applies to every month. Leave it empty to remove the budget.</p>
+    </div>
+
+    <p class="form-error" id="budget-error" role="alert" hidden></p>
+
+    <div class="sheet__actions">
+      <button type="submit" class="btn">Save budget</button>
+    </div>
+  </form>
+
+  <form class="sheet" id="restore-form" role="dialog" aria-modal="true" aria-labelledby="restore-title" novalidate hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="restore-title">Restore backup</h2>
+      <button type="button" class="close-btn" id="restore-close" aria-label="Close">×</button>
+    </div>
+
+    <p class="restore__summary" id="restore-summary"></p>
+    <p class="help">Merge keeps what you have and adds the expenses that are missing. Replace swaps everything for the backup. You can undo either one for a few seconds.</p>
+
+    <div class="sheet__actions">
+      <button type="button" class="btn" id="restore-merge">Merge with current data</button>
+      <button type="button" class="btn-text" id="restore-replace">Replace current data</button>
+    </div>
+  </form>
+
+  <form class="sheet" id="categories-form" role="dialog" aria-modal="true" aria-labelledby="categories-title" novalidate hidden>
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="categories-title">Categories</h2>
+      <button type="button" class="close-btn" id="categories-close" aria-label="Close">×</button>
+    </div>
+
+    <div class="cat-pane" id="cat-list-pane">
+      <div class="cat-list" id="cat-list"></div>
+      <p class="help">Tap a custom category to rename it, change its colour, or delete it. Deleting a category moves its expenses to Other.</p>
+      <div class="sheet__actions">
+        <button type="button" class="btn" id="category-add">Add category</button>
+      </div>
+    </div>
+
+    <div class="cat-pane" id="cat-edit-pane" hidden>
+      <div class="field">
+        <label for="category-name">Name</label>
+        <input type="text" id="category-name" class="input" maxlength="20" placeholder="e.g. Groceries" autocomplete="off">
+      </div>
+      <fieldset class="field fieldset">
+        <legend>Colour</legend>
+        <div class="swatches" id="swatch-picker"></div>
+      </fieldset>
+      <p class="form-error" id="category-error" role="alert" hidden></p>
+      <div class="sheet__actions">
+        <button type="submit" class="btn" id="category-save">Add category</button>
+        <button type="button" class="btn-text btn-text--plain" id="category-back">Back</button>
+        <button type="button" class="btn-text" id="category-delete" hidden>Delete category</button>
+      </div>
     </div>
   </form>
 
