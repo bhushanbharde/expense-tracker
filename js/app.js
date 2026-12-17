@@ -52,6 +52,9 @@
   const budgetBtn = $('budget-btn');
   const breakdownEl = $('breakdown');
   const breakdownList = $('breakdown-list');
+  const recentList = $('recent-list');
+  const recentEmpty = $('recent-empty');
+  const periodButtons = document.querySelectorAll('[data-period]');
   const budgetSheet = $('budget-form');
   const budgetAmount = $('budget-amount');
   const budgetError = $('budget-error');
@@ -90,6 +93,7 @@
   let muteNotify = false;
   const today = new Date();
   const view = { year: today.getFullYear(), month: today.getMonth(), category: 'All', query: '' };
+  let dashboardPeriod = 'month';
   let editingId = null;
   let lastFocus = null;
   let undoFn = null; // what the Undo button does right now
@@ -312,6 +316,44 @@
     });
   }
 
+  // ---------- Dashboard period helpers ----------
+  function getDashboardItems() {
+    const anchor = new Date(view.year, view.month, Math.min(today.getDate(), new Date(view.year, view.month + 1, 0).getDate()));
+    let start; let end;
+    if (dashboardPeriod === 'week') {
+      start = new Date(anchor);
+      start.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
+      end = new Date(start); end.setDate(start.getDate() + 6);
+    } else if (dashboardPeriod === 'year') {
+      start = new Date(view.year, 0, 1); end = new Date(view.year, 11, 31);
+    } else {
+      start = new Date(view.year, view.month, 1); end = new Date(view.year, view.month + 1, 0);
+    }
+    const startISO = toISO(start); const endISO = toISO(end);
+    return expenses.filter(function (item) { return item.date >= startISO && item.date <= endISO; });
+  }
+
+  function renderDashboardPeriod() {
+    periodButtons.forEach(function (button) {
+      const active = button.dataset.period === dashboardPeriod;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const labels = { week: 'Spent this week', month: 'Spent this month', year: 'Spent this year' };
+    heroLabel.textContent = labels[dashboardPeriod];
+    const items = getDashboardItems();
+    const total = sum(items);
+    heroTotal.textContent = formatMoney(total);
+    heroSub.textContent = items.length + (items.length === 1 ? ' transaction' : ' transactions');
+
+    recentList.textContent = '';
+    items.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return b.id - a.id;
+    }).slice(0, 5).forEach(function (item) { recentList.append(buildRow(item)); });
+    recentEmpty.hidden = items.length > 0;
+  }
+
   // ---------- Render ----------
   function render() {
     monthLabel.textContent = new Date(view.year, view.month, 1).toLocaleDateString(CURRENCY.locale, {
@@ -319,6 +361,7 @@
     });
     updateChips();
     renderList();
+    renderDashboardPeriod();
     renderInsights();
     updateBudgetPage();
   }
@@ -387,18 +430,17 @@
 
   // ---------- Budget and category breakdown ----------
   function renderInsights() {
-    const prefix = monthKey(view.year, view.month);
-    const monthItems = expenses.filter(function (e) { return e.date.startsWith(prefix); });
-    const monthTotal = sum(monthItems);
+    const periodItems = getDashboardItems();
+    const periodTotal = sum(periodItems);
     const noFilters = view.category === 'All' && !view.query;
 
     // Budget progress: only when you are looking at the whole month
     budgetBtn.textContent = budget ? 'Edit budget' : 'Set monthly budget';
-    if (budget && noFilters) {
-      const left = Math.round((budget - monthTotal) * 100) / 100;
-      const pct = Math.min(100, Math.round((monthTotal / budget) * 100));
+    if (budget && noFilters && dashboardPeriod === 'month') {
+      const left = Math.round((budget - periodTotal) * 100) / 100;
+      const pct = Math.min(100, Math.round((periodTotal / budget) * 100));
       budgetFill.style.width = pct + '%';
-      budgetFill.dataset.state = monthTotal > budget ? 'over' : (monthTotal >= budget * 0.8 ? 'warn' : 'ok');
+      budgetFill.dataset.state = periodTotal > budget ? 'over' : (periodTotal >= budget * 0.8 ? 'warn' : 'ok');
       budgetTrack.setAttribute('aria-valuenow', String(pct));
       budgetText.textContent = left >= 0
         ? formatMoney(left) + ' left of ' + formatMoney(budget) + ' budget'
@@ -410,13 +452,13 @@
 
     // Category breakdown: shows the month's split, tap a bar to filter
     breakdownList.textContent = '';
-    if (monthItems.length === 0 || view.query) {
+    if (periodItems.length === 0 || view.query) {
       breakdownEl.hidden = true;
       return;
     }
 
     const totals = new Map();
-    monthItems.forEach(function (e) {
+    periodItems.forEach(function (e) {
       totals.set(e.category, (totals.get(e.category) || 0) + e.amount);
     });
 
@@ -425,7 +467,7 @@
       .forEach(function (entry) {
         const name = entry[0];
         const amount = Math.round(entry[1] * 100) / 100;
-        const share = (amount / monthTotal) * 100;
+        const share = periodTotal ? (amount / periodTotal) * 100 : 0;
 
         const row = el('button', 'bar-row');
         row.type = 'button';
@@ -447,6 +489,7 @@
       });
 
     breakdownEl.hidden = false;
+    $('breakdown-title').textContent = dashboardPeriod === 'week' ? 'Spending by category this week' : (dashboardPeriod === 'year' ? 'Spending by category this year' : 'Spending by category this month');
   }
 
   // ---------- Category chips (filter bar) ----------
@@ -1107,6 +1150,9 @@
 
   $('prev-month').addEventListener('click', function () { changeMonth(-1); });
   $('next-month').addEventListener('click', function () { changeMonth(1); });
+  periodButtons.forEach(function (button) { button.addEventListener('click', function () { dashboardPeriod = button.dataset.period; render(); }); });
+  $('recent-see-all').addEventListener('click', function () { switchPage('entries'); });
+  recentList.addEventListener('click', function (event) { const row = event.target.closest('.row'); if (row) openSheet(Number(row.dataset.id)); });
 
   searchInput.addEventListener('input', function () {
     view.query = searchInput.value.trim().toLowerCase();

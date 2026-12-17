@@ -1023,3 +1023,15 @@ body.sidebar-open { overflow: hidden; }
 .page-card { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
 .page-card h3 { margin: 0 0 7px; font-size: 1rem; }
 .page-card p { margin: 0 0 16px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+
+
+/* ---------- Home dashboard period and recent transactions ---------- */
+.period-switch { display: flex; gap: 5px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.period-switch__btn { flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: .88rem; font-weight: 650; cursor: pointer; }
+.period-switch__btn.is-active { background: var(--brand); color: var(--on-brand); }
+.recent { display: flex; flex-direction: column; gap: 10px; }
+.recent__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recent__head .breakdown__title { margin: 0; }
+.recent__link { border: 0; padding: 6px 0 6px 8px; background: transparent; color: var(--brand); font-size: .86rem; font-weight: 650; cursor: pointer; }
+.recent__list { gap: 8px; }
+.recent__empty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; font-size: .88rem; }

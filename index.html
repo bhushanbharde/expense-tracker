@@ -31,7 +31,12 @@
     </header>
 
     <section class="page page--active" id="page-home" data-page="home" aria-labelledby="home-page-title">
-      <h2 class="page__title" id="home-page-title">Overview</h2>
+      <h2 class="page__title" id="home-page-title">Home</h2>
+      <div class="period-switch" role="group" aria-label="Dashboard period">
+        <button type="button" class="period-switch__btn" data-period="week" aria-pressed="false">Week</button>
+        <button type="button" class="period-switch__btn is-active" data-period="month" aria-pressed="true">Month</button>
+        <button type="button" class="period-switch__btn" data-period="year" aria-pressed="false">Year</button>
+      </div>
     <section class="hero" aria-live="polite">
       <p class="hero__label" id="hero-label">Spent this month</p>
       <p class="hero__total" id="month-total">₹0</p>
@@ -50,6 +55,11 @@
       <h2 class="breakdown__title" id="breakdown-title">By category</h2>
       <div class="breakdown__list" id="breakdown-list"></div>
     </section>
+      <section class="recent" aria-labelledby="recent-title">
+        <div class="recent__head"><h2 class="breakdown__title" id="recent-title">Recent transactions</h2><button type="button" class="recent__link" id="recent-see-all">See all</button></div>
+        <div class="list recent__list" id="recent-list"></div>
+        <p class="recent__empty" id="recent-empty" hidden>No transactions in this period yet.</p>
+      </section>
 
     </section>
 
