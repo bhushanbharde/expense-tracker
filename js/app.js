@@ -76,6 +76,7 @@
   const catError = $('category-error');
   const catSaveBtn = $('category-save');
   const catDeleteBtn = $('category-delete');
+  const installBtn = $('install-btn');
 
   // ---------- State ----------
   let expenses = loadExpenses();
@@ -525,10 +526,20 @@
     backdrop.hidden = false;
     form.hidden = false;
     document.body.classList.add('sheet-open');
+    history.pushState({ sheet: true }, '');
     focusEl.focus();
   }
 
+  // Close the open sheet (the button, Esc, or tapping outside)
   function closeSheet() {
+    if (!activeSheet) return;
+    const addedHistory = !!(history.state && history.state.sheet);
+    hideSheet();
+    if (addedHistory) history.back(); // remove the entry the sheet added
+  }
+
+  // Hide the sheet only. The Android Back button has already moved the history back.
+  function hideSheet() {
     if (!activeSheet) return;
     activeSheet.hidden = true;
     activeSheet = null;
@@ -1155,6 +1166,38 @@
   });
   document.addEventListener('keydown', handleKeydown);
 
+  // ---------- Install as an app and work offline ----------
+  let installPrompt = null;
+  const runningAsApp = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault(); // keep it, so our own button can show the install question
+    installPrompt = event;
+    if (!runningAsApp) installBtn.hidden = false;
+  });
+
+  installBtn.addEventListener('click', function () {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () {
+      installPrompt = null;
+      installBtn.hidden = true;
+    });
+  });
+
+  window.addEventListener('appinstalled', function () {
+    installBtn.hidden = true;
+    showToast('App installed', false);
+  });
+
+  window.addEventListener('popstate', function () { if (activeSheet) hideSheet(); });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
+    });
+  }
+
   // ---------- Hooks for cloud sync (js/sync.js) ----------
   function copyOf(item) { return Object.assign({}, item); }
 
@@ -1186,4 +1229,10 @@
   buildPicker();
   render();
   renderBackupStatus();
+
+  // The home-screen shortcut "Add expense" opens the app with ?add=1
+  if (new URLSearchParams(window.location.search).get('add') === '1') {
+    window.history.replaceState(null, '', window.location.pathname);
+    openSheet(null);
+  }
 })();

@@ -13,6 +13,7 @@
 // Firebase is loaded from Google's CDN. If the first version cannot be loaded, the next one is tried.
 const SDK_VERSIONS = ['13.3.0', '12.17.1'];
 const STATE_KEY = 'expense-tracker:sync';
+const SDK_CACHE = 'expense-tracker-sdk-v1'; // the same name is used in sw.js
 const PUSH_DELAY_MS = 800;
 const RETRY_MS = 30000;
 const TX_SIZE = 100; // documents per transaction (Firestore allows up to 500)
@@ -551,6 +552,18 @@ async function boot() {
     console.error('Cloud sync: Firebase could not start', err);
     show({ phase: 'unavailable', message: 'Firebase could not start (' + (err && err.code ? err.code : 'check the values in js/firebase-config.js') + ').' });
     return;
+  }
+
+  // Save Firebase's files for offline starts. sw.js hands them back from this cache.
+  if ('caches' in window && 'serviceWorker' in navigator) {
+    try {
+      const urls = performance.getEntriesByType('resource')
+        .map(function (entry) { return entry.name; })
+        .filter(function (name) { return name.indexOf('https://www.gstatic.com/firebasejs/') === 0; });
+      caches.open(SDK_CACHE).then(function (cache) {
+        return Promise.all(urls.map(function (u) { return cache.add(u).catch(function () { /* skip */ }); }));
+      }).catch(function () { /* optional */ });
+    } catch (err) { /* optional */ }
   }
 
   const sync = createSync({
