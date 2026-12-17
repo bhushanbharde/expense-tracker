@@ -320,6 +320,7 @@
     updateChips();
     renderList();
     renderInsights();
+    updateBudgetPage();
   }
 
   function buildRow(item) {
@@ -1141,10 +1142,12 @@
   categoriesBtn.addEventListener('click', openCategories);
   $('categories-close').addEventListener('click', closeSheet);
 
-  // ---------- Sidebar navigation ----------
+  // ---------- Sidebar navigation and page switching ----------
   const sidebar = $('sidebar');
   const sidebarBackdrop = $('sidebar-backdrop');
   const menuToggle = $('menu-toggle');
+  let activePage = 'home';
+
   function closeSidebar() {
     if (!sidebar) return;
     sidebar.classList.remove('is-open');
@@ -1161,17 +1164,26 @@
     document.body.classList.add('sidebar-open');
     $('sidebar-close').focus();
   }
-  function setActiveMenu(name) {
+  function switchPage(name) {
+    const validPages = ['home', 'entries', 'reports', 'categories', 'budgets', 'settings'];
+    if (validPages.indexOf(name) === -1) return;
+    activePage = name;
+    document.querySelectorAll('[data-page]').forEach(function (page) {
+      const active = page.dataset.page === name;
+      page.hidden = !active;
+      page.classList.toggle('page--active', active);
+    });
     sidebar.querySelectorAll('[data-menu]').forEach(function (item) {
       const active = item.dataset.menu === name;
       item.classList.toggle('is-active', active);
       if (active) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     });
-  }
-  function scrollToSection(selector) {
-    const target = document.querySelector(selector);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const monthControls = [ $('prev-month'), $('next-month'), $('month-label') ];
+    monthControls.forEach(function (control) {
+      if (control) control.hidden = name !== 'home' && name !== 'entries';
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   menuToggle.addEventListener('click', openSidebar);
   $('sidebar-close').addEventListener('click', closeSidebar);
@@ -1180,14 +1192,25 @@
     const item = event.target.closest('[data-menu]');
     if (!item) return;
     const destination = item.dataset.menu;
-    setActiveMenu(destination);
     closeSidebar();
-    if (destination === 'home') scrollToSection('.hero');
-    else if (destination === 'entries') scrollToSection('.tools');
-    else if (destination === 'categories') { openCategories(); }
-    else if (destination === 'settings') scrollToSection('.settings');
-    else if (destination === 'reports') showToast('Reports are not available yet.', false);
-    else if (destination === 'about') showToast('Expense Tracker · Personal finance made simple.', false);
+    switchPage(destination);
+    if (destination === 'categories') refreshCategoryUI();
+  });
+  $('open-categories-page').addEventListener('click', openCategories);
+  $('budget-page-btn').addEventListener('click', openBudget);
+  function updateBudgetPage() {
+    const summary = $('budget-page-summary');
+    const button = $('budget-page-btn');
+    if (!summary || !button) return;
+    const prefix = monthKey(view.year, view.month);
+    const monthTotal = sum(expenses.filter(function (e) { return e.date.startsWith(prefix); }));
+    summary.textContent = budget > 0
+      ? 'You have spent ' + formatMoney(monthTotal) + ' of ' + formatMoney(budget) + ' this month.'
+      : 'No monthly budget has been set.';
+    button.textContent = budget > 0 ? 'Edit monthly budget' : 'Set monthly budget';
+  }
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeSidebar();
   });
   $('sidebar-logout').addEventListener('click', function () {
     closeSidebar();

@@ -30,6 +30,8 @@
       </button>
     </header>
 
+    <section class="page page--active" id="page-home" data-page="home" aria-labelledby="home-page-title">
+      <h2 class="page__title" id="home-page-title">Overview</h2>
     <section class="hero" aria-live="polite">
       <p class="hero__label" id="hero-label">Spent this month</p>
       <p class="hero__total" id="month-total">₹0</p>
@@ -49,6 +51,10 @@
       <div class="breakdown__list" id="breakdown-list"></div>
     </section>
 
+    </section>
+
+    <section class="page" id="page-entries" data-page="entries" aria-labelledby="entries-page-title" hidden>
+      <h2 class="page__title" id="entries-page-title">All Transactions</h2>
     <div class="tools">
       <label class="sr-only" for="search">Search notes</label>
       <input type="search" class="search" id="search" placeholder="Search notes" autocomplete="off">
@@ -58,6 +64,25 @@
     <main id="expense-list" class="list"></main>
     <p class="empty" id="empty-state" hidden></p>
 
+    </section>
+
+    <section class="page" id="page-reports" data-page="reports" aria-labelledby="reports-page-title" hidden>
+      <h2 class="page__title" id="reports-page-title">Reports</h2>
+      <div class="page-card"><h3>Spending insights</h3><p>Weekly, monthly and yearly spending analysis, category comparisons and income-versus-expense reports will be added in the Reports phase.</p></div>
+    </section>
+
+    <section class="page" id="page-categories" data-page="categories" aria-labelledby="categories-page-title" hidden>
+      <h2 class="page__title" id="categories-page-title">Categories</h2>
+      <div class="page-card"><h3>Organise your spending</h3><p>Manage the categories used to organise your transactions.</p><button type="button" class="data__btn data__btn--primary" id="open-categories-page">Manage categories</button></div>
+    </section>
+
+    <section class="page" id="page-budgets" data-page="budgets" aria-labelledby="budgets-page-title" hidden>
+      <h2 class="page__title" id="budgets-page-title">Budgets</h2>
+      <div class="page-card"><h3>Monthly spending limit</h3><p id="budget-page-summary">No monthly budget has been set.</p><button type="button" class="data__btn data__btn--primary" id="budget-page-btn">Set monthly budget</button></div>
+    </section>
+
+    <section class="page" id="page-settings" data-page="settings" aria-labelledby="settings-page-title" hidden>
+      <h2 class="page__title" id="settings-page-title">Settings</h2>
     <section class="data sync" aria-labelledby="sync-title">
       <h2 class="data__title" id="sync-title">Cloud sync</h2>
       <p class="data__text" id="sync-text">Sign in with Google to back up your expenses online and use them on your other devices. Your data is stored under your own Google account.</p>
@@ -95,6 +120,7 @@
       </div>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>
     </section>
+    </section>
   </div>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
@@ -109,14 +135,14 @@
     </div>
     <nav class="sidebar__nav" aria-label="Main sections">
       <button type="button" class="sidebar__item is-active" data-menu="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6h-5v6h-6a.5.5 0 0 1-.5-.5z"/></svg><span>Home</span></button>
-      <button type="button" class="sidebar__item" data-menu="entries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>All Entries</span></button>
-      <button type="button" class="sidebar__item" data-menu="categories"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Categories</span></button>
+      <button type="button" class="sidebar__item" data-menu="entries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Transactions</span></button>
       <button type="button" class="sidebar__item" data-menu="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7"/><path d="M2 20h20"/></svg><span>Reports</span></button>
+      <button type="button" class="sidebar__item" data-menu="categories"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Categories</span></button>
+      <button type="button" class="sidebar__item" data-menu="budgets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Budgets</span></button>
     </nav>
     <div class="sidebar__divider"></div>
     <nav class="sidebar__nav sidebar__nav--secondary" aria-label="App information">
       <button type="button" class="sidebar__item" data-menu="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 1.2-1.6v-.8a1.7 1.7 0 0 0-1.2-1.6 1.7 1.7 0 0 1-.8-2.8 1.7 1.7 0 0 0-2.4-2.4 1.7 1.7 0 0 1-2.8-.8A1.7 1.7 0 0 0 11.8 3h-.8a1.7 1.7 0 0 0-1.6 1.2 1.7 1.7 0 0 1-2.8.8 1.7 1.7 0 0 0-2.4 2.4 1.7 1.7 0 0 1-.8 2.8A1.7 1.7 0 0 0 2.2 12v.8a1.7 1.7 0 0 0 1.2 1.6 1.7 1.7 0 0 1 .8 2.8 1.7 1.7 0 0 0 2.4 2.4 1.7 1.7 0 0 1 2.8.8 1.7 1.7 0 0 0 1.6 1.2h.8a1.7 1.7 0 0 0 1.6-1.2 1.7 1.7 0 0 1 2.8-.8 1.7 1.7 0 0 0 2.4-2.4 1.7 1.7 0 0 1 .8-2.8Z"/></svg><span>Settings</span></button>
-      <button type="button" class="sidebar__item" data-menu="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg><span>About</span></button>
     </nav>
     <div class="sidebar__footer"><button type="button" class="sidebar__item sidebar__logout" id="sidebar-logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Log Out</span></button></div>
   </aside>

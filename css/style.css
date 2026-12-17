@@ -1014,3 +1014,12 @@ body.sidebar-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none; }
 }
+
+
+/* ---------- Page navigation foundation ---------- */
+.page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.page[hidden] { display: none !important; }
+.page__title { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+.page-card { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.page-card h3 { margin: 0 0 7px; font-size: 1rem; }
+.page-card p { margin: 0 0 16px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
