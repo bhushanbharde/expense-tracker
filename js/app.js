@@ -747,6 +747,7 @@
     buildChips();
     buildPicker();
     renderCategoryList();
+    renderCategoriesPage();
     render();
   }
 
@@ -1297,19 +1298,61 @@
     const destination = item.dataset.menu;
     closeSidebar();
     switchPage(destination);
-    if (destination === 'categories') refreshCategoryUI();
+    if (destination === 'categories') { refreshCategoryUI(); renderCategoriesPage(); }
   });
   $('open-categories-page').addEventListener('click', openCategories);
+  $('categories-page-list').addEventListener('click', function (event) {
+    const row = event.target.closest('[data-page-category]');
+    if (row) startEditCategory(row.dataset.pageCategory);
+  });
   $('budget-page-btn').addEventListener('click', openBudget);
+  function renderCategoriesPage() {
+    const list = $('categories-page-list');
+    if (!list) return;
+    list.textContent = '';
+    const categories = allCategories();
+    $('categories-page-count').textContent = categories.length + (categories.length === 1 ? ' category' : ' categories');
+    categories.forEach(function (cat) {
+      const custom = customCategories.some(function (item) { return item.name === cat.name; });
+      const row = el(custom ? 'button' : 'div', custom ? 'category-page-row category-page-row--editable' : 'category-page-row');
+      if (custom) {
+        row.type = 'button';
+        row.dataset.pageCategory = cat.name;
+        row.setAttribute('aria-label', 'Edit category ' + cat.name);
+      }
+      const swatch = el('span', 'category-page-swatch');
+      swatch.style.backgroundColor = cat.color;
+      const name = el('span', 'category-page-name', cat.name);
+      const tag = el('span', 'category-page-tag', custom ? 'Custom · Edit' : 'Built-in');
+      row.append(swatch, name, tag);
+      list.append(row);
+    });
+  }
   function updateBudgetPage() {
     const summary = $('budget-page-summary');
     const button = $('budget-page-btn');
     if (!summary || !button) return;
-    const prefix = monthKey(view.year, view.month);
+    const prefix = monthKey(today.getFullYear(), today.getMonth());
     const monthTotal = sum(expenses.filter(function (e) { return e.date.startsWith(prefix); }));
-    summary.textContent = budget > 0
-      ? 'You have spent ' + formatMoney(monthTotal) + ' of ' + formatMoney(budget) + ' this month.'
-      : 'No monthly budget has been set.';
+    const track = $('budget-page-track');
+    const fill = $('budget-page-fill');
+    const note = $('budget-page-note');
+    $('budget-page-period').textContent = new Date(today.getFullYear(), today.getMonth(), 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    if (budget > 0) {
+      const pct = Math.round(monthTotal / budget * 100);
+      const remaining = budget - monthTotal;
+      summary.textContent = formatMoney(monthTotal) + ' / ' + formatMoney(budget);
+      track.hidden = false;
+      fill.style.width = Math.min(100, pct) + '%';
+      fill.dataset.state = pct >= 100 ? 'over' : (pct >= 80 ? 'warn' : 'ok');
+      note.textContent = remaining >= 0
+        ? formatMoney(remaining) + ' remaining · ' + pct + '% of your monthly budget used.'
+        : formatMoney(Math.abs(remaining)) + ' over budget · ' + pct + '% of your monthly budget used.';
+    } else {
+      summary.textContent = 'No monthly budget has been set.';
+      track.hidden = true;
+      note.textContent = 'Set a monthly limit to keep an eye on your spending.';
+    }
     button.textContent = budget > 0 ? 'Edit monthly budget' : 'Set monthly budget';
   }
   document.addEventListener('keydown', function (event) {

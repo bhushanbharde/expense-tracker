@@ -98,13 +98,15 @@
     </section>
 
     <section class="page" id="page-categories" data-page="categories" aria-labelledby="categories-page-title" hidden>
-      <h2 class="page__title" id="categories-page-title">Categories</h2>
-      <div class="page-card"><h3>Organise your spending</h3><p>Manage the categories used to organise your transactions.</p><button type="button" class="data__btn data__btn--primary" id="open-categories-page">Manage categories</button></div>
+      <div class="page-heading"><div><h2 class="page__title" id="categories-page-title">Categories</h2><p class="page__subtitle">Organise transactions into spending categories.</p></div><button type="button" class="data__btn data__btn--primary" id="open-categories-page">Manage categories</button></div>
+      <div class="page-card"><div class="page-card__heading"><h3>Your categories</h3><span class="page-card__meta" id="categories-page-count"></span></div><div class="category-page-list" id="categories-page-list"></div></div>
     </section>
 
     <section class="page" id="page-budgets" data-page="budgets" aria-labelledby="budgets-page-title" hidden>
       <h2 class="page__title" id="budgets-page-title">Budgets</h2>
-      <div class="page-card"><h3>Monthly spending limit</h3><p id="budget-page-summary">No monthly budget has been set.</p><button type="button" class="data__btn data__btn--primary" id="budget-page-btn">Set monthly budget</button></div>
+      <p class="page__subtitle">Keep your monthly spending on track.</p>
+      <div class="page-card budget-page-card"><div class="page-card__heading"><h3>Monthly spending limit</h3><span class="page-card__meta" id="budget-page-period"></span></div><div class="budget-page-total" id="budget-page-summary">No monthly budget has been set.</div><div class="budget-page-track" id="budget-page-track" hidden><div class="budget-page-fill" id="budget-page-fill"></div></div><p class="budget-page-note" id="budget-page-note"></p><button type="button" class="data__btn data__btn--primary" id="budget-page-btn">Set monthly budget</button></div>
+      <div class="page-card"><h3>Budget tips</h3><p>Set a realistic monthly limit and review your category spending regularly. Category-specific budgets can be added in a future update.</p></div>
     </section>
 
     <section class="page" id="page-settings" data-page="settings" aria-labelledby="settings-page-title" hidden>
