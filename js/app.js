@@ -31,6 +31,11 @@
   const chipsEl = $('chips');
   const listEl = $('expense-list');
   const emptyEl = $('empty-state');
+  const transactionPeriod = $('transaction-period');
+  const customDateRange = $('custom-date-range');
+  const transactionDateFrom = $('transaction-date-from');
+  const transactionDateTo = $('transaction-date-to');
+  const transactionSummary = $('transaction-summary');
   const addBtn = $('add-btn');
   const backdrop = $('backdrop');
   const sheet = $('expense-form');
@@ -94,6 +99,7 @@
   const today = new Date();
   const view = { year: today.getFullYear(), month: today.getMonth(), category: 'All', query: '' };
   let dashboardPeriod = 'month';
+  let transactionRange = 'month';
   let editingId = null;
   let lastFocus = null;
   let undoFn = null; // what the Undo button does right now
@@ -305,11 +311,30 @@
   }
 
   // ---------- Filtering ----------
+  function getTransactionDateRange() {
+    if (transactionRange === 'all') return { start: '', end: '' };
+    if (transactionRange === 'custom') return { start: transactionDateFrom.value, end: transactionDateTo.value };
+    const anchor = new Date(view.year, view.month, Math.min(today.getDate(), new Date(view.year, view.month + 1, 0).getDate()));
+    let start; let end;
+    if (transactionRange === 'week') {
+      start = new Date(anchor);
+      start.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
+      end = new Date(start); end.setDate(start.getDate() + 6);
+    } else if (transactionRange === 'year') {
+      start = new Date(view.year, 0, 1); end = new Date(view.year, 11, 31);
+    } else {
+      start = new Date(view.year, view.month, 1); end = new Date(view.year, view.month + 1, 0);
+    }
+    return { start: toISO(start), end: toISO(end) };
+  }
+
   function getVisible() {
-    const prefix = monthKey(view.year, view.month);
+    const range = getTransactionDateRange();
     const q = view.query;
     return expenses.filter(function (e) {
-      if (!e.date.startsWith(prefix)) return false;
+      if (range.start && e.date < range.start) return false;
+      if (range.end && e.date > range.end) return false;
+      if (transactionRange === 'custom' && (!range.start || !range.end)) return false;
       if (view.category !== 'All' && e.category !== view.category) return false;
       if (q && (e.note + ' ' + e.category).toLowerCase().indexOf(q) === -1) return false;
       return true;
@@ -397,6 +422,10 @@
     });
 
     listEl.textContent = '';
+    if (transactionSummary) {
+      const count = visible.length;
+      transactionSummary.textContent = count + (count === 1 ? ' transaction' : ' transactions') + ' · ' + formatMoney(sum(visible));
+    }
     groups.forEach(function (items, date) {
       const section = el('section', 'group');
       const head = el('div', 'group__head');
@@ -406,9 +435,9 @@
       listEl.append(section);
     });
 
-    if (view.query) heroLabel.textContent = 'Matching this month';
-    else if (view.category !== 'All') heroLabel.textContent = view.category + ' this month';
-    else heroLabel.textContent = 'Spent this month';
+    if (view.query) heroLabel.textContent = 'Matching transactions';
+    else if (view.category !== 'All') heroLabel.textContent = view.category + ' transactions';
+    else heroLabel.textContent = 'Filtered transactions';
 
     heroTotal.textContent = formatMoney(sum(visible));
     const countText = visible.length + (visible.length === 1 ? ' expense' : ' expenses');
@@ -421,7 +450,7 @@
       emptyEl.textContent = 'No expenses yet. Tap + to add your first one.';
       emptyEl.hidden = false;
     } else if (visible.length === 0) {
-      emptyEl.textContent = 'Nothing found. Try another month or clear the search.';
+      emptyEl.textContent = 'No transactions found. Try changing the date range or clearing your filters.';
       emptyEl.hidden = false;
     } else {
       emptyEl.hidden = true;
@@ -1156,6 +1185,34 @@
 
   searchInput.addEventListener('input', function () {
     view.query = searchInput.value.trim().toLowerCase();
+    render();
+  });
+
+  transactionPeriod.addEventListener('change', function () {
+    transactionRange = transactionPeriod.value;
+    customDateRange.hidden = transactionRange !== 'custom';
+    render();
+  });
+  [transactionDateFrom, transactionDateTo].forEach(function (input) {
+    input.addEventListener('change', function () {
+      if (transactionDateFrom.value && transactionDateTo.value && transactionDateFrom.value > transactionDateTo.value) {
+        transactionDateTo.setCustomValidity('End date must be on or after the start date.');
+        transactionDateTo.reportValidity();
+        return;
+      }
+      transactionDateTo.setCustomValidity('');
+      render();
+    });
+  });
+  $('transaction-reset').addEventListener('click', function () {
+    transactionRange = 'month';
+    transactionPeriod.value = 'month';
+    customDateRange.hidden = true;
+    transactionDateFrom.value = '';
+    transactionDateTo.value = '';
+    view.category = 'All';
+    view.query = '';
+    searchInput.value = '';
     render();
   });
 

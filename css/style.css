@@ -1035,3 +1035,22 @@ body.sidebar-open { overflow: hidden; }
 .recent__link { border: 0; padding: 6px 0 6px 8px; background: transparent; color: var(--brand); font-size: .86rem; font-weight: 650; cursor: pointer; }
 .recent__list { gap: 8px; }
 .recent__empty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; font-size: .88rem; }
+
+/* ---------- Transactions page filters ---------- */
+.transaction-filters { display: flex; flex-direction: column; gap: 10px; }
+.filter-select, .custom-date-range input {
+  min-height: 46px; width: 100%; padding: 0 13px;
+  border: 1px solid var(--line); border-radius: 13px;
+  background: var(--surface); color: var(--ink); font: inherit;
+}
+.custom-date-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.custom-date-range[hidden] { display: none !important; }
+.custom-date-range label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: .78rem; font-weight: 650; }
+.custom-date-range input { min-width: 0; font-size: .88rem; }
+.transaction-summary { color: var(--muted); font-size: .84rem; font-weight: 650; }
+.filter-reset { align-self: flex-start; padding: 5px 0; border: 0; background: transparent; color: var(--brand); font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
+@media (min-width: 600px) {
+  .transaction-filters { flex-direction: row; align-items: center; }
+  .filter-select { width: auto; min-width: 180px; }
+  .custom-date-range { flex: 1; }
+}

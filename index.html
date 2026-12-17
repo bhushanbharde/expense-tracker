@@ -66,9 +66,25 @@
     <section class="page" id="page-entries" data-page="entries" aria-labelledby="entries-page-title" hidden>
       <h2 class="page__title" id="entries-page-title">All Transactions</h2>
     <div class="tools">
-      <label class="sr-only" for="search">Search notes</label>
-      <input type="search" class="search" id="search" placeholder="Search notes" autocomplete="off">
+      <label class="sr-only" for="search">Search transactions</label>
+      <input type="search" class="search" id="search" placeholder="Search notes or categories" autocomplete="off">
+      <div class="transaction-filters">
+        <label class="sr-only" for="transaction-period">Date range</label>
+        <select class="filter-select" id="transaction-period">
+          <option value="month">This month</option>
+          <option value="week">This week</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+          <option value="custom">Custom range</option>
+        </select>
+        <div class="custom-date-range" id="custom-date-range" hidden>
+          <label><span>From</span><input type="date" id="transaction-date-from"></label>
+          <label><span>To</span><input type="date" id="transaction-date-to"></label>
+        </div>
+      </div>
       <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <div class="transaction-summary" id="transaction-summary" aria-live="polite"></div>
+      <button type="button" class="filter-reset" id="transaction-reset">Clear filters</button>
     </div>
 
     <main id="expense-list" class="list"></main>
