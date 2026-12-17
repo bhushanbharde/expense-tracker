@@ -68,7 +68,7 @@ export function createSync(deps) {
   }
 
   function emit(phase, message) {
-    onUi({ phase: phase, message: message || '', email: user ? (user.email || '') : '', lastSynced: lastSynced });
+    onUi({ phase: phase, message: message || '', email: user ? (user.email || '') : '', displayName: user ? (user.displayName || '') : '', photoURL: user ? (user.photoURL || '') : '', lastSynced: lastSynced });
   }
 
   function handleError(err) {
@@ -468,7 +468,8 @@ async function boot() {
   const $ = function (id) { return document.getElementById(id); };
   const ui = {
     text: $('sync-text'), account: $('sync-account'), status: $('sync-status'),
-    signIn: $('signin-btn'), syncNow: $('syncnow-btn'), signOut: $('signout-btn')
+    signIn: $('signin-btn'), syncNow: $('syncnow-btn'), signOut: $('signout-btn'),
+    profileName: $('sidebar-name'), profileEmail: $('sidebar-email'), profileAvatar: $('sidebar-avatar')
   };
   if (!ui.status || !ui.signIn) return;
 
@@ -479,6 +480,14 @@ async function boot() {
     ui.signOut.hidden = !signedIn;
     ui.account.hidden = !signedIn;
     ui.account.textContent = signedIn ? 'Signed in as ' + info.email : '';
+    if (ui.profileName && ui.profileEmail && ui.profileAvatar) {
+      const name = signedIn ? (info.displayName || (info.email || '').split('@')[0] || 'Account') : 'Guest';
+      ui.profileName.textContent = name;
+      ui.profileEmail.textContent = signedIn ? (info.email || '') : 'Sign in to sync your expenses';
+      ui.profileAvatar.textContent = name.trim().split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase() || 'G';
+      ui.profileAvatar.style.backgroundImage = signedIn && info.photoURL ? 'url("' + info.photoURL.replace(/["\\]/g, '') + '")' : '';
+      ui.profileAvatar.classList.toggle('has-photo', !!(signedIn && info.photoURL));
+    }
     ui.status.classList.toggle('data__status--error', info.phase === 'error');
 
     let text = '';

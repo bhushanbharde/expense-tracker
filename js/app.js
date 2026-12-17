@@ -1140,6 +1140,64 @@
 
   categoriesBtn.addEventListener('click', openCategories);
   $('categories-close').addEventListener('click', closeSheet);
+
+  // ---------- Sidebar navigation ----------
+  const sidebar = $('sidebar');
+  const sidebarBackdrop = $('sidebar-backdrop');
+  const menuToggle = $('menu-toggle');
+  function closeSidebar() {
+    if (!sidebar) return;
+    sidebar.classList.remove('is-open');
+    sidebarBackdrop.hidden = true;
+    sidebar.setAttribute('aria-hidden', 'true');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('sidebar-open');
+  }
+  function openSidebar() {
+    sidebar.classList.add('is-open');
+    sidebarBackdrop.hidden = false;
+    sidebar.setAttribute('aria-hidden', 'false');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('sidebar-open');
+    $('sidebar-close').focus();
+  }
+  function setActiveMenu(name) {
+    sidebar.querySelectorAll('[data-menu]').forEach(function (item) {
+      const active = item.dataset.menu === name;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+  }
+  function scrollToSection(selector) {
+    const target = document.querySelector(selector);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  menuToggle.addEventListener('click', openSidebar);
+  $('sidebar-close').addEventListener('click', closeSidebar);
+  sidebarBackdrop.addEventListener('click', closeSidebar);
+  sidebar.addEventListener('click', function (event) {
+    const item = event.target.closest('[data-menu]');
+    if (!item) return;
+    const destination = item.dataset.menu;
+    setActiveMenu(destination);
+    closeSidebar();
+    if (destination === 'home') scrollToSection('.hero');
+    else if (destination === 'entries') scrollToSection('.tools');
+    else if (destination === 'categories') { openCategories(); }
+    else if (destination === 'settings') scrollToSection('.settings');
+    else if (destination === 'reports') showToast('Reports are not available yet.', false);
+    else if (destination === 'about') showToast('Expense Tracker · Personal finance made simple.', false);
+  });
+  $('sidebar-logout').addEventListener('click', function () {
+    closeSidebar();
+    const signOutButton = $('signout-btn');
+    if (signOutButton && !signOutButton.hidden) signOutButton.click();
+    else showToast('You are not signed in.', false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeSidebar();
+  });
   $('category-add').addEventListener('click', function () { startEditCategory(null); });
   $('category-back').addEventListener('click', backToCategoryList);
   categoriesSheet.addEventListener('submit', submitCategory);
