@@ -915,7 +915,7 @@
     const name = typeof raw.category === 'string' ? raw.category.trim() : '';
     const id = Number(raw.id);
     return {
-      id: Number.isFinite(id) ? id : 0,
+      id: Number.isSafeInteger(id) && id > 0 ? id : 0, // anything else gets a fresh id when restored
       amount: round2(amount),
       category: allowed.has(name) ? name : 'Other',
       note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 80) : '',
