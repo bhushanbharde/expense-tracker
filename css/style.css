@@ -1243,3 +1243,86 @@ button, .chip, .bar-row { -webkit-tap-highlight-color: transparent; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Phase 9 — Dashboard hero card refinement */
+.hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    top: -75px;
+    right: -55px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.05) 48%,
+        transparent 72%
+    );
+    pointer-events: none;
+    z-index: -1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hero:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 32px rgba(73, 50, 159, 0.20);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero {
+        transition: none;
+    }
+}
+
+/* Phase 9 — Mobile category icons and transaction spacing */
+
+.icon svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Dashboard recent transactions */
+.recent__list {
+    gap: 10px;
+}
+
+.recent__list .row {
+    min-height: 62px;
+}
+
+/* Transactions grouped by date */
+.group .row + .row {
+    margin-top: 8px;
+}
+
+/* Mobile touch feedback */
+.row {
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.row:active {
+    transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .row {
+        transition: none;
+    }
+}

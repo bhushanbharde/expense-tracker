@@ -230,6 +230,20 @@
     return found ? found.color : 'gray';
   }
 
+  function categoryIconMarkup(name) {
+    const icons = {
+      Food: '<path d="M3 2v7a3 3 0 0 0 3 3v10"/><path d="M7 2v5"/><path d="M11 2v5"/><path d="M17 2v20"/><path d="M17 2c3 2 4 5 4 8h-4"/>',
+      Transport: '<path d="M5 17h14l1-7-2-5H6l-2 5 1 7Z"/><path d="M4 10h16"/><path d="M7 17v3"/><path d="M17 17v3"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/>',
+      Bills: '<path d="M6 2h9l4 4v16l-4-2-4 2-5-2V2Z"/><path d="M14 2v5h5"/><path d="M9 11h6"/><path d="M9 15h6"/>',
+      Shopping: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+      Health: '<path d="M20.8 8.6c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.6 4.6 0 0 1 12 6.2a4.6 4.6 0 0 1 8.8 2.4Z"/><path d="M8 12h2l1.2-2.5L13 15l1.2-3H16"/>',
+      Other: '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'
+    };
+
+    const markup = icons[name] || '<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/>';
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${markup}</svg>`;
+  }
+
   function cleanCategoryName(value) {
     return String(value || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
   }
@@ -401,7 +415,7 @@
 
     const icon = el('span', 'icon');
     icon.dataset.color = colorFor(item.category);
-    icon.appendChild(el('i', 'icon__dot'));
+    icon.innerHTML = categoryIconMarkup(item.category);
 
     const main = el('span', 'row__main');
     main.append(el('span', 'row__title', item.category));
@@ -851,7 +865,7 @@
 
       const icon = el('span', 'icon');
       icon.dataset.color = cat.color;
-      icon.appendChild(el('i', 'icon__dot'));
+      icon.innerHTML = categoryIconMarkup(item.category);
 
       const main = el('span', 'row__main');
       main.append(el('span', 'row__title', cat.name));
