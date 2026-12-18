@@ -8,7 +8,7 @@
 //
 // Change VERSION only when you add or rename files in the PRECACHE list.
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const APP_CACHE = 'expense-tracker-app-' + VERSION;
 const SDK_CACHE = 'expense-tracker-sdk-v1'; // the same name is used in js/sync.js
 
