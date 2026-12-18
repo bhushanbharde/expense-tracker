@@ -1120,6 +1120,8 @@
     }
 
     const reader = new FileReader();
+    restoreBtn.classList.add('is-loading');
+    restoreBtn.setAttribute('aria-busy', 'true');
     reader.onload = function () {
       const parsed = parseBackup(String(reader.result));
       if (!parsed || (parsed.expenses.length === 0 && !parsed.budget && parsed.categories.length === 0)) {
@@ -1141,7 +1143,11 @@
       openDialog(restoreSheet, mergeBtn);
     };
     reader.onerror = function () { showToast('Could not read that file.', false); };
-    reader.onloadend = function () { restoreFile.value = ''; };
+    reader.onloadend = function () {
+      restoreFile.value = '';
+      restoreBtn.classList.remove('is-loading');
+      restoreBtn.removeAttribute('aria-busy');
+    };
     reader.readAsText(file);
   }
 
@@ -1364,6 +1370,12 @@
       const active = page.dataset.page === name;
       page.hidden = !active;
       page.classList.toggle('page--active', active);
+      page.classList.remove('page--enter');
+      if (active) {
+        // Restart the entrance animation only for the page being opened.
+        void page.offsetWidth;
+        page.classList.add('page--enter');
+      }
     });
     sidebar.querySelectorAll('[data-menu]').forEach(function (item) {
       const active = item.dataset.menu === name;

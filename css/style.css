@@ -960,7 +960,7 @@ body {
   width: min(310px, calc(100vw - 54px));
   padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); color: var(--ink);
-  /* border-right: 1px solid var(--line); */
+  border-right: 1px solid var(--line);
   box-shadow: 16px 0 48px rgba(31, 22, 63, .14);
   transform: translateX(-105%); visibility: hidden;
   transition: transform .24s ease, visibility .24s ease;
@@ -1167,4 +1167,79 @@ body.sidebar-open .bottom-nav { pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav__item, .topbar__profile { transition: none; }
+}
+
+
+/* ---------- Phase 7: subtle motion and loading feedback ---------- */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sheet-enter {
+  from { opacity: 0; transform: translateY(22px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes backdrop-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes progress-grow {
+  from { transform: scaleX(.08); transform-origin: left center; }
+  to { transform: scaleX(1); transform-origin: left center; }
+}
+@keyframes spin-loader { to { transform: rotate(360deg); } }
+@keyframes nav-pop {
+  0% { transform: scale(.92); }
+  65% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.page--enter { animation: page-enter .24s cubic-bezier(.2,.7,.25,1) both; }
+.sheet:not([hidden]) { animation: sheet-enter .22s cubic-bezier(.2,.7,.25,1) both; }
+.backdrop:not([hidden]) { animation: backdrop-fade .18s ease-out both; }
+.toast:not([hidden]) { animation: toast-enter .2s ease-out both; }
+.bottom-nav__item.is-active svg { animation: nav-pop .2s ease-out both; }
+.budget__fill, .budget-page-fill, .bar-row__fill { transform-origin: left center; animation: progress-grow .55s cubic-bezier(.2,.7,.25,1) both; }
+
+/* Consistent tactile feedback for controls without changing their dimensions. */
+button, .chip, .bar-row { -webkit-tap-highlight-color: transparent; }
+.nav-btn, .month-arrow, .topbar__back, .topbar__profile, .bottom-nav__item,
+.data__btn, .btn, .btn-text, .chip, .close-btn, .fab {
+  transition: transform .16s ease, background-color .18s ease, color .18s ease,
+    box-shadow .18s ease, border-color .18s ease;
+}
+.nav-btn:active, .month-arrow:active, .topbar__back:active,
+.topbar__profile:active, .bottom-nav__item:active, .data__btn:active,
+.btn:active, .btn-text:active, .chip:active, .close-btn:active {
+  transform: scale(.97);
+}
+.fab { transition: transform .18s ease, box-shadow .18s ease; }
+.fab:active { transform: translateX(-50%) scale(.93); }
+
+/* Inline spinner is shown only while an asynchronous operation is active. */
+.is-loading { position: relative; }
+.data__status.is-loading::before,
+.data__btn.is-loading::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin-loader .7s linear infinite;
+}
+.data__btn.is-loading { opacity: .78; pointer-events: none; }
+.data__btn[aria-busy="true"] { cursor: progress; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

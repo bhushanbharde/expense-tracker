@@ -489,6 +489,9 @@ async function boot() {
       ui.profileAvatar.classList.toggle('has-photo', !!(signedIn && info.photoURL));
     }
     ui.status.classList.toggle('data__status--error', info.phase === 'error');
+    const busy = info.phase === 'loading' || info.phase === 'connecting' || info.phase === 'syncing';
+    ui.status.classList.toggle('is-loading', busy);
+    ui.status.setAttribute('aria-busy', busy ? 'true' : 'false');
 
     let text = '';
     if (info.phase === 'loading') text = 'Loading cloud sync…';
