@@ -325,6 +325,53 @@
     applyTheme();
   }
 
+  // ---------- Font preferences ----------
+  const FONT_KEY = 'expense-tracker:font';
+
+  const FONT_OPTIONS = {
+    google: '"Google Sans", Inter, sans-serif',
+    inter: 'Inter, sans-serif',
+    manrope: 'Manrope, sans-serif',
+    jakarta: '"Plus Jakarta Sans", sans-serif',
+    dm: '"DM Sans", sans-serif',
+    roboto: 'Roboto, sans-serif',
+    system: 'system-ui, -apple-system, "Segoe UI", sans-serif'
+  };
+
+  function loadFont() {
+    try {
+      const value = localStorage.getItem(FONT_KEY);
+      return Object.prototype.hasOwnProperty.call(FONT_OPTIONS, value)
+        ? value
+        : 'inter';
+    } catch (err) {
+      return 'inter';
+    }
+  }
+
+  function applyFont() {
+    document.documentElement.style.setProperty(
+      '--app-font',
+      FONT_OPTIONS[fontPref]
+    );
+  }
+
+  function changeFont(value) {
+    if (!Object.prototype.hasOwnProperty.call(FONT_OPTIONS, value)) return;
+
+    fontPref = value;
+
+    try {
+      if (value === 'inter') {
+        localStorage.removeItem(FONT_KEY);
+      } else {
+        localStorage.setItem(FONT_KEY, value);
+      }
+    } catch (err) { /* ignore */ }
+
+    applyFont();
+  }
+
   // ---------- Filtering ----------
   function getTransactionDateRange() {
     if (transactionRange === 'all') return { start: '', end: '' };
