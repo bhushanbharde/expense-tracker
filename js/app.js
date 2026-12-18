@@ -593,6 +593,7 @@
     });
     const max = Math.max(1, ...buckets.map(function (b) { return b.total; }));
     chart.textContent = '';
+    chart.dataset.period = reportPeriod;
     buckets.forEach(function (bucket) {
       const col = el('div', 'report-chart__column');
       const amount = el('span', 'report-chart__amount', bucket.total ? formatMoney(bucket.total) : '—');
@@ -865,7 +866,7 @@
 
       const icon = el('span', 'icon');
       icon.dataset.color = cat.color;
-      icon.innerHTML = categoryIconMarkup(item.category);
+      icon.innerHTML = categoryIconMarkup(cat.category);
 
       const main = el('span', 'row__main');
       main.append(el('span', 'row__title', cat.name));
@@ -1449,11 +1450,12 @@
         row.dataset.pageCategory = cat.name;
         row.setAttribute('aria-label', 'Edit category ' + cat.name);
       }
-      const swatch = el('span', 'category-page-swatch');
-      swatch.style.backgroundColor = cat.color;
+      const icon = el('span', 'icon category-page-icon');
+      icon.dataset.color = cat.color;
+      icon.innerHTML = categoryIconMarkup(cat.name);
       const name = el('span', 'category-page-name', cat.name);
       const tag = el('span', 'category-page-tag', custom ? 'Custom · Edit' : 'Built-in');
-      row.append(swatch, name, tag);
+      row.append(icon, name, tag);
       list.append(row);
     });
   }
