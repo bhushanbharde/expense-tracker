@@ -81,6 +81,24 @@
         <button type="button" class="hero__link" id="budget-btn">Set monthly budget</button>
       </section>
 
+      <section class="insights" aria-labelledby="insights-title">
+        <h2 class="breakdown__title" id="insights-title">Spending insights</h2>
+
+        <div class="insights__grid">
+          <div class="insight-card">
+            <span class="insight-card__label">Top category</span>
+            <strong class="insight-card__value" id="insight-top-category">—</strong>
+            <span class="insight-card__detail" id="insight-top-amount">No spending yet</span>
+          </div>
+
+          <div class="insight-card">
+            <span class="insight-card__label">Daily average</span>
+            <strong class="insight-card__value" id="insight-daily-average">₹0</strong>
+            <span class="insight-card__detail">Based on selected period</span>
+          </div>
+        </div>
+      </section>
+
       <section class="breakdown" id="breakdown" aria-labelledby="breakdown-title" hidden>
         <h2 class="breakdown__title" id="breakdown-title">By category</h2>
         <div class="breakdown__list" id="breakdown-list"></div>
@@ -183,7 +201,7 @@
           <h3>Monthly spending limit</h3><span class="page-card__meta" id="budget-page-period"></span>
         </div>
         <div class="budget-page-total" id="budget-page-summary">No monthly budget has been set.</div>
-        
+
         <div class="budget-donut" id="budget-donut" hidden>
           <div class="budget-donut__ring" id="budget-donut-ring">
             <div class="budget-donut__center">

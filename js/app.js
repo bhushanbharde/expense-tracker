@@ -480,6 +480,69 @@
     return expenses.filter(function (item) { return item.date >= startISO && item.date <= endISO; });
   }
 
+  function getDashboardPeriodDays() {
+    const anchor = new Date(
+      view.year,
+      view.month,
+      Math.min(today.getDate(), new Date(view.year, view.month + 1, 0).getDate())
+    );
+
+    let start;
+    let end;
+
+    if (dashboardPeriod === 'week') {
+      start = new Date(anchor);
+      start.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
+      end = new Date(start);
+      end.setDate(start.getDate() + 6);
+    } else if (dashboardPeriod === 'year') {
+      start = new Date(view.year, 0, 1);
+      end = new Date(view.year, 11, 31);
+    } else {
+      start = new Date(view.year, view.month, 1);
+      end = new Date(view.year, view.month + 1, 0);
+    }
+
+    return Math.round(
+      (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+        Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+      86400000
+    ) + 1;
+  }
+
+  function updateDashboardInsights(items) {
+    const topCategory = $('insight-top-category');
+    const topAmount = $('insight-top-amount');
+    const dailyAverage = $('insight-daily-average');
+
+    if (!topCategory || !topAmount || !dailyAverage) return;
+
+    const totals = {};
+
+    items.forEach(function (item) {
+      const category = item.category || 'Other';
+      totals[category] = (totals[category] || 0) + Number(item.amount || 0);
+    });
+
+    const categories = Object.entries(totals)
+      .sort(function (a, b) { return b[1] - a[1]; });
+
+    if (categories.length && categories[0][1] > 0) {
+      topCategory.textContent = categories[0][0];
+      topAmount.textContent = formatMoney(categories[0][1]);
+    } else {
+      topCategory.textContent = '—';
+      topAmount.textContent = 'No spending yet';
+    }
+
+    const total = sum(items);
+    const days = getDashboardPeriodDays();
+
+    dailyAverage.textContent = formatMoney(
+      days > 0 ? total / days : 0
+    );
+  }
+
   function renderDashboardPeriod() {
     periodButtons.forEach(function (button) {
       const active = button.dataset.period === dashboardPeriod;
@@ -490,15 +553,78 @@
     heroLabel.textContent = labels[dashboardPeriod];
     const items = getDashboardItems();
     const total = sum(items);
+
+    updateDashboardInsights(items);
     renderHeroChart(items);
     heroTotal.textContent = formatMoney(total);
     heroSub.textContent = items.length + (items.length === 1 ? ' transaction' : ' transactions');
 
     recentList.textContent = '';
-    items.slice().sort(function (a, b) {
+
+    const sortedItems = items.slice().sort(function (a, b) {
       if (a.date !== b.date) return a.date < b.date ? 1 : -1;
       return b.id - a.id;
-    }).slice(0, 5).forEach(function (item) { recentList.append(buildRow(item)); });
+    });
+
+    const recentItems = sortedItems.slice(0, 5);
+    const dailyTotals = {};
+
+    items.forEach(function (item) {
+      dailyTotals[item.date] = (dailyTotals[item.date] || 0) + Number(item.amount || 0);
+    });
+
+    let currentDate = '';
+
+    recentItems.forEach(function (item) {
+      if (item.date !== currentDate) {
+        currentDate = item.date;
+
+        const group = document.createElement('div');
+        group.className = 'recent__group';
+
+        const heading = document.createElement('div');
+        heading.className = 'recent__date';
+
+        const dateParts = item.date.split('-');
+        const date = new Date(
+          Number(dateParts[0]),
+          Number(dateParts[1]) - 1,
+          Number(dateParts[2])
+        );
+
+        const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const yesterdayDate = new Date(todayDate);
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
+        const itemDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+        let dateLabel = date.toLocaleDateString(undefined, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short'
+        });
+
+        if (itemDate.getTime() === todayDate.getTime()) {
+          dateLabel = 'Today';
+        } else if (itemDate.getTime() === yesterdayDate.getTime()) {
+          dateLabel = 'Yesterday';
+        }
+
+        const title = document.createElement('span');
+        title.textContent = dateLabel;
+
+        const total = document.createElement('strong');
+        total.textContent = formatMoney(dailyTotals[item.date]);
+
+        heading.append(title, total);
+        group.append(heading);
+
+        recentList.append(group);
+      }
+
+      recentList.lastElementChild.append(buildRow(item));
+    });
+
     recentEmpty.hidden = items.length > 0;
   }
 

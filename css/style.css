@@ -3029,3 +3029,75 @@ button,
     height: 80px;
   }
 }
+
+/* Home — Spending insights */
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.insights__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.insight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 4px 18px rgba(37, 25, 76, .035);
+}
+
+.insight-card__label {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.insight-card__value {
+  overflow-wrap: anywhere;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.insight-card__detail {
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 340px) {
+  .insights__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recent__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent__date {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 2px 2px;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.recent__date strong {
+  color: var(--text);
+  font-size: .8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
