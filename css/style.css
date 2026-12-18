@@ -960,7 +960,7 @@ body {
   width: min(310px, calc(100vw - 54px));
   padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); color: var(--ink);
-  border-right: 1px solid var(--line);
+  /* border-right: 1px solid var(--line); */
   box-shadow: 16px 0 48px rgba(31, 22, 63, .14);
   transform: translateX(-105%); visibility: hidden;
   transition: transform .24s ease, visibility .24s ease;
