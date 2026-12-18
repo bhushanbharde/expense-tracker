@@ -1371,13 +1371,28 @@
       if (active) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     });
-    const monthControls = [ $('prev-month'), $('next-month'), $('month-label') ];
-    monthControls.forEach(function (control) {
-      if (control) control.hidden = name !== 'home' && name !== 'entries';
+    const isHome = name === 'home';
+    $('topbar-month').hidden = !isHome;
+    $('topbar-page').hidden = isHome;
+    menuToggle.hidden = !isHome;
+    const pageTitles = { entries: 'Transactions', reports: 'Reports', categories: 'Categories', budgets: 'Budgets', settings: 'Settings' };
+    $('topbar-page-title').textContent = pageTitles[name] || 'Home';
+    document.querySelectorAll('[data-bottom-menu]').forEach(function (item) {
+      const active = item.dataset.bottomMenu === name || (name === 'entries' && item.dataset.bottomMenu === 'home') || (name === 'categories' && item.dataset.bottomMenu === 'settings');
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   menuToggle.addEventListener('click', openSidebar);
+  $('page-back').addEventListener('click', function () { switchPage('home'); });
+  $('bottom-nav').addEventListener('click', function (event) {
+    const item = event.target.closest('[data-bottom-menu]');
+    if (!item) return;
+    switchPage(item.dataset.bottomMenu);
+    if (item.dataset.bottomMenu === 'settings') { /* Settings remains the entry point for category management. */ }
+  });
   $('sidebar-close').addEventListener('click', closeSidebar);
   sidebarBackdrop.addEventListener('click', closeSidebar);
   sidebar.addEventListener('click', function (event) {
