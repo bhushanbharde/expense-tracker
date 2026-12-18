@@ -1058,7 +1058,7 @@ body.sidebar-open { overflow: hidden; }
 /* ---------- Categories and budgets pages ---------- */
 .page-heading, .page-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .page-heading { flex-wrap: wrap; }
-.page__subtitle { margin: -9px 0 0; color: var(--muted); font-size: .9rem; }
+.page__subtitle { margin: 0px 0 0; color: var(--muted); font-size: .9rem; }
 .page-card__heading { margin-bottom: 12px; }
 .page-card__heading h3 { margin: 0; }
 .page-card__meta { color: var(--muted); font-size: .8rem; }
