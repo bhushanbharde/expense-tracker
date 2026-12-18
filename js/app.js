@@ -244,6 +244,66 @@
     return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${markup}</svg>`;
   }
 
+  function renderHeroChart(items) {
+    const ring = document.getElementById('hero-chart-ring');
+    const count = document.getElementById('hero-chart-count');
+    const chart = document.getElementById('hero-chart');
+
+    if (!ring || !count || !chart) return;
+
+    const totals = {};
+
+    items.forEach(function (item) {
+      const category = item.category || 'Other';
+      totals[category] = (totals[category] || 0) + Number(item.amount || 0);
+    });
+
+    const entries = Object.entries(totals)
+      .filter(function (entry) { return entry[1] > 0; })
+      .sort(function (a, b) { return b[1] - a[1]; });
+
+    const total = entries.reduce(function (sum, entry) {
+      return sum + entry[1];
+    }, 0);
+
+    const colors = {
+      amber: '#F2AE57',
+      blue: '#91A8DF',
+      violet: '#8065D5',
+      pink: '#CF78C7',
+      green: '#65B89A',
+      gray: '#9CA3AF'
+    };
+
+    if (!total) {
+      ring.style.background = 'var(--line)';
+      count.textContent = '0';
+      chart.setAttribute('aria-label', 'No spending data');
+      return;
+    }
+
+    let current = 0;
+
+    const segments = entries.map(function (entry) {
+      const percentage = entry[1] / total * 100;
+      const start = current;
+      current += percentage;
+
+      const color = colors[colorFor(entry[0])] || '#9CA3AF';
+
+      return color + ' ' + start + '% ' + current + '%';
+    });
+
+    ring.style.background =
+      'conic-gradient(' + segments.join(', ') + ')';
+
+    count.textContent = entries.length;
+    chart.setAttribute(
+      'aria-label',
+      'Spending across ' + entries.length + ' categories'
+    );
+  }
+
   function cleanCategoryName(value) {
     return String(value || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
   }
@@ -430,6 +490,7 @@
     heroLabel.textContent = labels[dashboardPeriod];
     const items = getDashboardItems();
     const total = sum(items);
+    renderHeroChart(items);
     heroTotal.textContent = formatMoney(total);
     heroSub.textContent = items.length + (items.length === 1 ? ' transaction' : ' transactions');
 
@@ -1527,10 +1588,31 @@
     const track = $('budget-page-track');
     const fill = $('budget-page-fill');
     const note = $('budget-page-note');
+    const donut = $('budget-donut');
+    const donutRing = $('budget-donut-ring');
+    const donutPercent = $('budget-donut-percent');
+    const donutSpent = $('budget-donut-spent');
+    const donutRemaining = $('budget-donut-remaining');
+
     $('budget-page-period').textContent = new Date(today.getFullYear(), today.getMonth(), 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     if (budget > 0) {
       const pct = Math.round(monthTotal / budget * 100);
       const remaining = budget - monthTotal;
+      donut.hidden = false;
+
+      const usedPercent = Math.round(monthTotal / budget * 100);
+      const visualPercent = Math.min(100, Math.max(0, monthTotal / budget * 100));
+
+      donutPercent.textContent = usedPercent + '%';
+      donutSpent.textContent = formatMoney(monthTotal);
+      donutRemaining.textContent = remaining >= 0
+        ? formatMoney(remaining)
+        : formatMoney(0);
+
+      donutRing.style.background = visualPercent >= 100
+        ? 'var(--brand)'
+        : 'conic-gradient(var(--brand) 0% ' + visualPercent +
+        '%, var(--line) ' + visualPercent + '% 100%)';
       summary.textContent = formatMoney(monthTotal) + ' / ' + formatMoney(budget);
       track.hidden = false;
       fill.style.width = Math.min(100, pct) + '%';
@@ -1539,6 +1621,7 @@
         ? formatMoney(remaining) + ' remaining · ' + pct + '% of your monthly budget used.'
         : formatMoney(Math.abs(remaining)) + ' over budget · ' + pct + '% of your monthly budget used.';
     } else {
+      donut.hidden = true;
       summary.textContent = 'No monthly budget has been set.';
       track.hidden = true;
       note.textContent = 'Set a monthly limit to keep an eye on your spending.';
