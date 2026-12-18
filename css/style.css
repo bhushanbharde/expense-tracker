@@ -1527,3 +1527,42 @@ button, .chip, .bar-row { -webkit-tap-highlight-color: transparent; }
     width: 21px;
     height: 21px;
 }
+
+/* Reports — category breakdown refinement */
+
+.report-category-row__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.report-category-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+}
+
+.report-category-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.report-category-row__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.report-category-row__value {
+    font-variant-numeric: tabular-nums;
+}
+
+.report-category-row__track {
+    height: 7px;
+    margin-left: 44px;
+    border-radius: 99px;
+}
+
+.report-category-row__fill {
+    min-width: 3px;
+}

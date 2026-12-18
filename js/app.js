@@ -613,9 +613,21 @@
     categories.forEach(function (entry) {
       const row = el('div', 'report-category-row');
       const top = el('div', 'report-category-row__top');
-      const left = el('span', 'report-category-row__name', entry[0]);
-      const right = el('strong', 'report-category-row__value', formatMoney(entry[1]) + ' · ' + Math.round(total ? entry[1] / total * 100 : 0) + '%');
+      const left = el('span', 'report-category-row__name');
+      const icon = el('span', 'icon report-category-icon');
+      icon.dataset.color = colorFor(entry[0]);
+      icon.innerHTML = categoryIconMarkup(entry[0]);
+
+      const name = el('span', 'report-category-row__label', entry[0]);
+      left.append(icon, name);
+
+      const percentage = Math.round(total ? entry[1] / total * 100 : 0);
+      const right = el('strong', 'report-category-row__value',
+        formatMoney(entry[1]) + ' · ' + percentage + '%'
+      );
+
       top.append(left, right);
+
       const track = el('div', 'report-category-row__track'); const fill = el('div', 'report-category-row__fill');
       fill.style.width = (total ? entry[1] / total * 100 : 0) + '%'; fill.style.backgroundColor = colorFor(entry[0]);
       track.append(fill); row.append(top, track); categoryList.append(row);
