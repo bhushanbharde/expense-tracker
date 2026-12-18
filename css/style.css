@@ -1076,3 +1076,25 @@ body.sidebar-open { overflow: hidden; }
 .budget-page-fill[data-state="over"] { background: #d94c61; }
 .budget-page-note { margin: 10px 0 18px !important; }
 @media (max-width: 520px) { .page-heading .data__btn { width: 100%; } }
+
+/* ---------- Reports page ---------- */
+.report-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.report-stat { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.report-stat__label, .report-stat__hint { color: var(--muted); font-size: .78rem; }
+.report-stat strong { font-size: clamp(1.05rem, 2.6vw, 1.55rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.report-stat strong[data-state="up"] { color: #d97757; }
+.report-stat strong[data-state="down"] { color: #269b70; }
+.report-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 190px; padding-top: 12px; }
+.report-chart__column { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; height: 180px; }
+.report-chart__amount { color: var(--muted); font-size: .64rem; white-space: nowrap; }
+.report-chart__track { display: flex; align-items: end; width: min(100%, 34px); flex: 1; overflow: hidden; border-radius: 8px 8px 4px 4px; background: var(--bg); }
+.report-chart__bar { width: 100%; min-height: 0; border-radius: inherit; background: var(--brand); }
+.report-chart__label { color: var(--muted); font-size: .7rem; white-space: nowrap; }
+.report-category-list { display: flex; flex-direction: column; gap: 15px; }
+.report-category-row__top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; }
+.report-category-row__name { font-size: .88rem; font-weight: 650; }
+.report-category-row__value { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+.report-category-row__track { height: 8px; overflow: hidden; border-radius: 99px; background: var(--bg); }
+.report-category-row__fill { height: 100%; border-radius: inherit; }
+.report-empty, .report-muted { margin: 0; padding: 16px; color: var(--muted); text-align: center; font-size: .88rem; }
+@media (max-width: 620px) { .report-summary-grid { grid-template-columns: 1fr; } .report-stat { padding: 15px; } .report-chart { gap: 4px; } .report-chart__amount { font-size: .55rem; } }

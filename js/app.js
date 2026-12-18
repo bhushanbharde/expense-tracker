@@ -94,6 +94,7 @@
   let customCategories = loadCustomCategories();
   let themePref = loadTheme(); // 'system', 'light' or 'dark'
   let editingCategory = null; // name of the custom category being edited, or null when adding
+  let reportPeriod = 'week';
   let changeListener = null; // set by sync.js, called after every save
   let muteNotify = false;
   const today = new Date();
@@ -389,6 +390,7 @@
     renderDashboardPeriod();
     renderInsights();
     updateBudgetPage();
+    renderReports();
   }
 
   function buildRow(item) {
@@ -519,6 +521,91 @@
 
     breakdownEl.hidden = false;
     $('breakdown-title').textContent = dashboardPeriod === 'week' ? 'Spending by category this week' : (dashboardPeriod === 'year' ? 'Spending by category this year' : 'Spending by category this month');
+  }
+
+  // ---------- Reports ----------
+  function reportRange(period, offset) {
+    const anchor = new Date(view.year, view.month, Math.min(today.getDate(), new Date(view.year, view.month + 1, 0).getDate()));
+    let start; let end;
+    if (period === 'week') {
+      start = new Date(anchor);
+      start.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7) + (offset * 7));
+      end = new Date(start); end.setDate(start.getDate() + 6);
+    } else if (period === 'year') {
+      start = new Date(view.year + offset, 0, 1); end = new Date(view.year + offset, 11, 31);
+    } else {
+      start = new Date(view.year, view.month + offset, 1); end = new Date(view.year, view.month + offset + 1, 0);
+    }
+    return { start: toISO(start), end: toISO(end), startDate: start, endDate: end };
+  }
+
+  function renderReports() {
+    const chart = $('report-chart');
+    if (!chart) return;
+    document.querySelectorAll('[data-report-period]').forEach(function (button) {
+      const active = button.dataset.reportPeriod === reportPeriod;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const range = reportRange(reportPeriod, 0);
+    const previousRange = reportRange(reportPeriod, -1);
+    const items = expenses.filter(function (e) { return e.date >= range.start && e.date <= range.end; });
+    const previousItems = expenses.filter(function (e) { return e.date >= previousRange.start && e.date <= previousRange.end; });
+    const total = sum(items); const previousTotal = sum(previousItems);
+    const dayCount = Math.max(1, Math.round((range.endDate - range.startDate) / 86400000) + 1);
+    $('report-total').textContent = formatMoney(total);
+    $('report-count').textContent = items.length + (items.length === 1 ? ' transaction' : ' transactions');
+    $('report-average').textContent = formatMoney(total / dayCount);
+    const change = previousTotal > 0 ? ((total - previousTotal) / previousTotal) * 100 : null;
+    $('report-change').textContent = change === null ? (total > 0 ? 'New activity' : '—') : ((change > 0 ? '+' : '') + Math.round(change) + '%');
+    $('report-change').dataset.state = change === null ? 'neutral' : (change > 0 ? 'up' : 'down');
+    $('report-previous').textContent = previousTotal > 0 ? 'Previous: ' + formatMoney(previousTotal) : 'No spending in previous period';
+    $('report-trend-label').textContent = reportPeriod === 'week' ? 'Daily' : (reportPeriod === 'month' ? 'Weekly' : 'Monthly');
+    $('report-empty').hidden = items.length > 0;
+
+    // Build trend buckets: seven days, calendar weeks, or twelve months.
+    const buckets = [];
+    if (reportPeriod === 'week') {
+      for (let i = 0; i < 7; i++) { const d = new Date(range.startDate); d.setDate(d.getDate() + i); buckets.push({ key: toISO(d), label: d.toLocaleDateString(CURRENCY.locale, { weekday: 'short' }), total: 0 }); }
+    } else if (reportPeriod === 'month') {
+      let d = new Date(range.startDate); let index = 1;
+      while (d <= range.endDate) { const end = new Date(d.getFullYear(), d.getMonth(), Math.min(d.getDate() + 6, range.endDate.getDate())); buckets.push({ start: toISO(d), end: toISO(end), label: 'Week ' + index++, total: 0 }); d = new Date(end); d.setDate(d.getDate() + 1); }
+    } else {
+      for (let i = 0; i < 12; i++) buckets.push({ month: i, label: new Date(range.startDate.getFullYear(), i, 1).toLocaleDateString(CURRENCY.locale, { month: 'short' }), total: 0 });
+    }
+    items.forEach(function (item) {
+      const bucket = buckets.find(function (b) { return b.key ? b.key === item.date : (b.start ? item.date >= b.start && item.date <= b.end : Number(item.date.slice(5, 7)) - 1 === b.month); });
+      if (bucket) bucket.total += item.amount;
+    });
+    const max = Math.max(1, ...buckets.map(function (b) { return b.total; }));
+    chart.textContent = '';
+    buckets.forEach(function (bucket) {
+      const col = el('div', 'report-chart__column');
+      const amount = el('span', 'report-chart__amount', bucket.total ? formatMoney(bucket.total) : '—');
+      const track = el('div', 'report-chart__track');
+      const bar = el('div', 'report-chart__bar');
+      bar.style.height = Math.max(bucket.total ? 5 : 0, bucket.total / max * 100) + '%';
+      track.append(bar);
+      col.append(amount, track, el('span', 'report-chart__label', bucket.label));
+      chart.append(col);
+    });
+
+    const totals = new Map();
+    items.forEach(function (item) { totals.set(item.category, (totals.get(item.category) || 0) + item.amount); });
+    const categories = Array.from(totals.entries()).sort(function (a, b) { return b[1] - a[1]; });
+    $('report-category-count').textContent = categories.length + (categories.length === 1 ? ' category' : ' categories');
+    const categoryList = $('report-category-list'); categoryList.textContent = '';
+    categories.forEach(function (entry) {
+      const row = el('div', 'report-category-row');
+      const top = el('div', 'report-category-row__top');
+      const left = el('span', 'report-category-row__name', entry[0]);
+      const right = el('strong', 'report-category-row__value', formatMoney(entry[1]) + ' · ' + Math.round(total ? entry[1] / total * 100 : 0) + '%');
+      top.append(left, right);
+      const track = el('div', 'report-category-row__track'); const fill = el('div', 'report-category-row__fill');
+      fill.style.width = (total ? entry[1] / total * 100 : 0) + '%'; fill.style.backgroundColor = colorFor(entry[0]);
+      track.append(fill); row.append(top, track); categoryList.append(row);
+    });
+    if (!categories.length) categoryList.append(el('p', 'report-muted', 'No category spending to show for this period.'));
   }
 
   // ---------- Category chips (filter bar) ----------
@@ -1182,6 +1269,7 @@
   $('next-month').addEventListener('click', function () { changeMonth(1); });
   periodButtons.forEach(function (button) { button.addEventListener('click', function () { dashboardPeriod = button.dataset.period; render(); }); });
   $('recent-see-all').addEventListener('click', function () { switchPage('entries'); });
+  document.querySelectorAll('[data-report-period]').forEach(function (button) { button.addEventListener('click', function () { reportPeriod = button.dataset.reportPeriod; renderReports(); }); });
   recentList.addEventListener('click', function (event) { const row = event.target.closest('.row'); if (row) openSheet(Number(row.dataset.id)); });
 
   searchInput.addEventListener('input', function () {
