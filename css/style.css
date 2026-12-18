@@ -1566,3 +1566,140 @@ button, .chip, .bar-row { -webkit-tap-highlight-color: transparent; }
 .report-category-row__fill {
     min-width: 3px;
 }
+
+
+/* Phase 9 — Settings mobile refinement */
+
+/* Consistent settings card spacing */
+#page-settings {
+    gap: 16px;
+}
+
+#page-settings .data,
+#page-settings .settings {
+    width: 100%;
+    padding: 17px;
+    gap: 13px;
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+/* Section headings */
+#page-settings .data__title,
+#page-settings .settings__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+#page-settings .data__text {
+    margin: 0;
+    color: var(--muted);
+    font-size: .84rem;
+    line-height: 1.55;
+}
+
+/* Account and backup actions */
+#page-settings .data__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+}
+
+#page-settings .data__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: .87rem;
+    font-weight: 650;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 160ms ease, transform 160ms ease;
+}
+
+#page-settings .data__btn--primary {
+    border-color: transparent;
+    background: var(--brand);
+    color: var(--on-brand);
+}
+
+#page-settings .data__btn:active {
+    transform: scale(.985);
+}
+
+#page-settings .data__btn:disabled {
+    opacity: .55;
+}
+
+/* Theme selector */
+#page-settings .fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#page-settings .fieldset legend {
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: .83rem;
+    font-weight: 600;
+}
+
+#page-settings .cat-picker {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+
+#page-settings .cat-option {
+    min-width: 0;
+}
+
+#page-settings .cat-option span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 43px;
+    padding: 8px 5px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--bg);
+    font-size: .78rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+#page-settings .cat-option input:checked + span {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--on-brand);
+}
+
+/* Status messages */
+#page-settings .data__status {
+    margin: 0;
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+/* App tools */
+#page-settings #install-btn,
+#page-settings #categories-btn {
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #page-settings .data__btn {
+        transition: none;
+    }
+}
