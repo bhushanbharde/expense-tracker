@@ -127,43 +127,49 @@
 
     <section class="page" id="page-settings" data-page="settings" aria-labelledby="settings-page-title" hidden>
       <h2 class="page__title" id="settings-page-title">Settings</h2>
-    <section class="data sync" aria-labelledby="sync-title">
-      <h2 class="data__title" id="sync-title">Cloud sync</h2>
-      <p class="data__text" id="sync-text">Sign in with Google to back up your expenses online and use them on your other devices. Your data is stored under your own Google account.</p>
-      <p class="data__status" id="sync-account" hidden></p>
-      <p class="data__status" id="sync-status" role="status" aria-live="polite"></p>
-      <div class="data__actions">
-        <button type="button" class="data__btn data__btn--primary" id="signin-btn" disabled>Sign in with Google</button>
-        <button type="button" class="data__btn" id="syncnow-btn" hidden>Sync now</button>
-        <button type="button" class="data__btn" id="signout-btn" hidden>Sign out</button>
-      </div>
-    </section>
+      <p class="page__subtitle">Manage your account, app appearance and expense data.</p>
 
-    <section class="settings" aria-labelledby="settings-title">
-      <h2 class="settings__title" id="settings-title">Settings</h2>
-      <fieldset class="fieldset">
-        <legend>Theme</legend>
-        <div class="cat-picker">
-          <label class="cat-option"><input type="radio" name="theme" value="system" checked><span>System</span></label>
-          <label class="cat-option"><input type="radio" name="theme" value="light"><span>Light</span></label>
-          <label class="cat-option"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      <section class="data sync" aria-labelledby="sync-title">
+        <h2 class="data__title" id="sync-title">Account &amp; Cloud Sync</h2>
+        <p class="data__text" id="sync-text">Sign in with Google to back up your expenses online and use them on your other devices. Your data is stored under your own Google account.</p>
+        <p class="data__status" id="sync-account" hidden></p>
+        <p class="data__status" id="sync-status" role="status" aria-live="polite"></p>
+        <div class="data__actions">
+          <button type="button" class="data__btn data__btn--primary" id="signin-btn" disabled>Sign in with Google</button>
+          <button type="button" class="data__btn" id="syncnow-btn" hidden>Sync now</button>
+          <button type="button" class="data__btn" id="signout-btn" hidden>Sign out</button>
         </div>
-      </fieldset>
-      <button type="button" class="data__btn" id="categories-btn">Manage categories</button>
-      <button type="button" class="data__btn" id="install-btn" hidden>Install app</button>
-    </section>
+      </section>
 
-    <section class="data" aria-labelledby="data-title">
-      <h2 class="data__title" id="data-title">Your data</h2>
-      <p class="data__text">Expenses are stored only in this browser. Download a backup to keep them safe or to move them to another device.</p>
-      <p class="data__status" id="backup-status"></p>
-      <div class="data__actions">
-        <button type="button" class="data__btn" id="backup-btn">Download backup</button>
-        <button type="button" class="data__btn" id="restore-btn">Restore from file</button>
-        <button type="button" class="data__btn" id="csv-btn">Export as CSV</button>
-      </div>
-      <input type="file" id="restore-file" accept=".json,application/json" hidden>
-    </section>
+      <section class="settings" aria-labelledby="appearance-title">
+        <h2 class="settings__title" id="appearance-title">Appearance</h2>
+        <fieldset class="fieldset">
+          <legend>Colour theme</legend>
+          <div class="cat-picker">
+            <label class="cat-option"><input type="radio" name="theme" value="system" checked><span>System default</span></label>
+            <label class="cat-option"><input type="radio" name="theme" value="light"><span>Light</span></label>
+            <label class="cat-option"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="data" aria-labelledby="data-title">
+        <h2 class="data__title" id="data-title">Data &amp; Backup</h2>
+        <p class="data__text">Create a backup of your expenses, restore data from a backup file, or export your transactions for use in a spreadsheet.</p>
+        <p class="data__status" id="backup-status"></p>
+        <div class="data__actions">
+          <button type="button" class="data__btn data__btn--primary" id="backup-btn">Download backup (JSON)</button>
+          <button type="button" class="data__btn" id="restore-btn">Restore from backup</button>
+          <button type="button" class="data__btn" id="csv-btn">Export transactions (CSV)</button>
+        </div>
+        <input type="file" id="restore-file" accept=".json,application/json" hidden>
+      </section>
+
+      <section class="settings" aria-labelledby="app-tools-title">
+        <h2 class="settings__title" id="app-tools-title">App Tools</h2>
+        <button type="button" class="data__btn" id="categories-btn">Manage categories</button>
+        <button type="button" class="data__btn" id="install-btn" hidden>Install app</button>
+      </section>
     </section>
   </div>
 
